@@ -7,6 +7,14 @@ import {identify} from '../src/audio/identify'
 import {respond,library} from '../src/ResponseLibrary'
 import {textReceipt} from '../src/session/ReceiptGenerator'
 import {fresh} from '../src/session/SessionManager'
+import {pageViewOnly} from '../src/analytics'
+
+test('web analytics allows only an anonymous root page view',()=>{
+  const url='https://dog-pass.example/receipt/ABC?cue=private#secret'
+  assert.deepEqual(pageViewOnly({type:'pageview',url}),{type:'pageview',url:'https://dog-pass.example/'})
+  assert.equal(pageViewOnly({type:'event',url}),null)
+  assert.equal(pageViewOnly({type:'pageview',url:'invalid'}),null)
+})
 
 function run(start:Device,...events:Event[]){
   return events.reduce(transition,start)

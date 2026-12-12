@@ -22,7 +22,9 @@ async function assets(){
 }
 export default defineConfig(async()=>{
   const files=await assets()
-  return {plugins:[react(),{
+  return {
+    define: { 'import.meta.env.DP_ANALYTICS': JSON.stringify(process.env.VERCEL_ENV === 'production') },
+    plugins:[react(),{
     name:'dp-hardware-resources',
     configureServer(server:ViteDevServer){
       server.middlewares.use((req,res,next)=>{

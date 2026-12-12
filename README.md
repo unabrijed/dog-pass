@@ -40,6 +40,8 @@ Deploy the complete `dist/` directory at the origin root on a static HTTPS host.
 
 ## Audio and storage
 
+- Vercel production builds enable [Web Analytics](https://vercel.com/docs/analytics/quickstart) for online page views. The analytics filter drops custom events, paths, query strings and fragments. No audio or session content is sent to analytics. Local builds and previews leave analytics disabled.
+
 - The device state machine is in `src/machine.ts`. `src/useDevice.ts` orchestrates asynchronous capture and playback. Mode changes abort pending permission, analysis and playback work. A late permission grant immediately releases the returned tracks.
 - `public/capture.js` captures mono PCM via AudioWorklet. MediaRecorder is a fallback. Recordings are held in memory until discarded, except for individually saved cues. IndexedDB holds cues and receipt metadata in separate stores. Local storage holds preferences and the first-run flag. Clearing site data removes local records.
 - The 20 ms RMS envelope drives sound events. The event threshold follows background and peak levels, merges gaps up to 100 ms and ignores isolated frames. A 1024-point Hann-windowed FFT estimates spectral bands and centroid. A dominant band is reported only for concentrated peaks. The noise estimate is a lower percentile, which can include steady foreground sounds.

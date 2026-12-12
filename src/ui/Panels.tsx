@@ -18,7 +18,8 @@ function Info(){
     <p>Hold the button for up to ten seconds. The scope shows microphone input. Loudness is relative to the recording’s digital maximum, not a calibrated sound pressure level.</p>
     <p>We count bursts above a noise threshold and measure their spectrum. Optional YAMNet classification runs locally. Labels may be wrong. Dog POV draws jokes from a local library.</p>
     <h3>Privacy &amp; controls</h3>
-    <p>Microphone audio stays in memory unless you save a cue. Nothing is uploaded. End session saves a receipt locally. Delete receipts from History and cues from Settings.</p>
+    <p>Microphone audio stays in memory unless you save a cue. End session saves a receipt locally. Delete receipts from History and cues from Settings.</p>
+    <p>On the live site, Vercel Web Analytics counts page views. Audio, acoustic measurements, quotes and receipts stay on your device unless you choose to share a receipt.</p>
     <p>Use Tab to move, Space or Enter to press and hold, and Escape to close panels. The guide is silent and available offline after the first successful load.</p>
     <h3>Field references</h3>
     {references.map(([name,url])=><a key={url} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}

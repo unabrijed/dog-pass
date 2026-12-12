@@ -17,6 +17,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/jersey-10": "^5.3.1",
     "@mediapipe/tasks-audio": "^1.4.0",
+    "@vercel/analytics": "^2.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
