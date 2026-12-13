@@ -28,7 +28,7 @@ Use Tab to move between controls. Hold Space or Enter on the orange mic to recor
 
 ## Launch film
 
-[Watch the 32-second launch film](launch/output/Dog-Pass-widescreen.mp4) · [Vertical cut](launch/output/Dog-Pass-vertical.mp4) · [20-second silent street guide](launch/output/Dog-Pass-guide.mp4) · [HyperFrames source, captions and covers](launch/README.md)
+[Watch the 35-second launch film](launch/output/Dog-Pass-widescreen.mp4) · [Vertical cut](launch/output/Dog-Pass-vertical.mp4) · [23-second silent street guide](launch/output/Dog-Pass-guide.mp4) · [HyperFrames source, captions and covers](launch/README.md)
 
 ## Run it
 
