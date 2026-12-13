@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width={{width}}, height={{height}}">
+  <title>Dog Pass · The doorbell started it</title>
+  <style>{{fonts}}
+{{css}}</style>
+  <script src="assets/gsap.min.js"></script>
+  <script src="assets/three.min.js"></script>
+</head>
+<body class="{{format}}">
+  <div id="film" data-composition-id="dog-pass" data-width="{{width}}" data-height="{{height}}" data-start="0" data-duration="22" data-fps="60">
+    <div id="table">
+      <div id="orange"></div><div id="shadow" data-layout-allow-overflow></div>
+    </div>
+    <article id="intro" class="clip panel" data-start="0" data-duration="2.12" data-track-index="2">
+      <div class="panelHeader"><b>TALK</b><i></i>READY<span>{{mic}}</span><strong>00:00</strong><div class="battery"></div></div>
+      <div class="pixelTitle"><span>Ever</span> <span>barked</span><br><span>back?</span></div>
+      <div class="pet"><canvas width="64" height="48"></canvas></div>
+      <canvas class="meter" width="1600" height="138"></canvas>
+      <div class="glass"></div>
+    </article>
+    <div id="machine" class="clip" data-start="1.72" data-duration="11.56" data-track-index="1">
+      <canvas id="device" data-layout-allow-overflow width="{{width}}" height="{{height}}"></canvas>
+    </div>
+    <article id="introducing" class="clip" data-start="2.17" data-duration="2.93" data-track-index="2">
+      <div class="hero">
+        <div class="brand">{{emblem}}<span>Dog Pass</span></div>
+        <div class="tagline"><div>Turn your voice</div><div>into woofs.</div></div>
+      </div>
+    </article>
+    <article id="say" class="clip" data-start="5.48" data-duration="1.41" data-track-index="2">
+      <div class="bubble"><canvas width="132" height="118"></canvas>Hello!</div>
+    </article>
+    <article id="listen" class="clip" data-start="10.12" data-duration="2.39" data-track-index="2">
+      <div class="listening">
+        <canvas class="meter" width="780" height="145"></canvas>
+        <div>Give barks a</div>
+        <div>made-up reply.</div>
+      </div>
+    </article>
+    <article id="reply" class="clip panel" data-start="12.75" data-duration="2.98" data-track-index="3">
+      <div class="panelHeader"><b>LISTEN</b><i></i>RESULT<span>{{mic}}</span><strong>00:11</strong><div class="battery"></div></div>
+      <div class="pet"><canvas width="64" height="48"></canvas></div>
+      <div class="quote">
+        <small>DOG POV · FICTION</small>
+        <div class="line"><span>“The doorbell</span></div>
+        <div class="line"><span>started it.”</span></div>
+      </div>
+      <canvas class="meter" width="1600" height="138"></canvas>
+      <div class="glass"></div>
+    </article>
+    <article id="report" class="clip" data-start="15.25" data-duration="3.48" data-track-index="4">
+      <div class="reportText">
+        <div>Share the</div><div>receipt<span>.</span></div>
+      </div>
+      <div class="paper">
+        <div class="slip"></div>
+        <div class="stamp"></div>
+      </div>
+    </article>
+    <article id="end" class="clip" data-start="18.25" data-duration="3.75" data-track-index="5">
+      <div class="endCopy">
+        <div class="brand">{{emblem}}<span>Dog Pass</span></div>
+        <div class="action">Try the demo without a mic.</div>
+        <div class="destination">
+          <div class="qr">{{code}}</div>
+          <div class="site">{{url}}<svg viewBox="0 0 60 60"><path fill="none" stroke="currentColor" stroke-width="6" d="M7 53 51 9M12 9h39v39"/></svg></div>
+        </div>
+      </div>
+      <div class="endPet"><canvas width="64" height="48"></canvas></div>
+    </article>
+    <div class="grain" aria-hidden="true"></div>
+    <audio id="mix" src="assets/score.wav" data-start="0" data-duration="22" data-track-index="6" data-volume="1" preload="auto"></audio>
+  </div>
+  <div id="resources" hidden>{{resources}}</div>
+  <script src="assets/film.js"></script>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const timeline = gsap.timeline({paused:true});
+    window.__timelines["dog-pass"] = timeline;
+    DogPassFilm.mount(timeline);
+  </script>
+</body>
+</html>

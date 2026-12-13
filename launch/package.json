@@ -10,7 +10,15 @@
     "three": "0.181.2"
   },
   "scripts": {
-    "assets": "node src/prepare.mjs"
+    "assets": "node src/prepare.mjs",
+    "build": "node src/build.mjs",
+    "check": "node src/run.mjs check",
+    "render": "node src/run.mjs render",
+    "proof": "node src/run.mjs proof",
+    "preview": "node src/run.mjs preview",
+    "frames": "node src/run.mjs frames",
+    "verify": "node src/verify.mjs",
+    "export": "node src/export.mjs"
   },
   "engines": {
     "node": ">=22.19.0"

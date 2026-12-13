@@ -1,0 +1,118 @@
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#22231f;--green:#24351f;--burn:#ff571d;--cream:#f4f0e6;
+  --pixel:"Jersey 10",monospace;--mono:"IBM Plex Mono",monospace;
+  --page:radial-gradient(ellipse 115% 115% at 34% 17%,#fbf9f2,#ece8dd 66%,#d5d0c3);
+  --lcd:radial-gradient(ellipse 86% 104% at 40% 38%,#d1deb0,#bccd97 70%,#a9b781);
+}
+html,body,#film{width:{{width}}px;height:{{height}}px;overflow:hidden}
+body{background:#e8e4da;color:var(--ink);font:700 60px/1 'Space Grotesk Variable',sans-serif;font-synthesis:none}
+#film{position:relative;isolation:isolate;background:var(--page)}
+#table,.clip,.glass,.grain,#orange,#device{position:absolute;inset:0;width:100%;height:100%}
+.clip{overflow:hidden}
+.grain{background-image:url('assets/grain.png');opacity:.105;mix-blend-mode:multiply;z-index:10;pointer-events:none}
+#orange{background:radial-gradient(ellipse 112% 134% at 69% 22%,#ff8144 0%,#ff6429 45%,#fc5219 73%,#e84b14 100%)}
+#shadow{
+  width:448px;height:852px;opacity:0;position:absolute;left:-224px;top:-426px;transform-origin:center;
+  border-radius:48px;background:#31190b;filter:blur(32px);box-shadow:58px 65px 85px #451a05b8;
+}
+#machine{z-index:1}
+#intro,#introducing,#say,#listen{z-index:2}
+#reply{z-index:3}
+#report{z-index:4}
+#end{z-index:5}
+/* The first and second LCD shots use the device's native 64 by 48 sprite. */
+.panel{
+  background:var(--lcd);color:var(--green);font:400 68px/.85 var(--pixel);
+  text-shadow:3px 5px #33441f16;
+}
+.glass{
+  background:
+    linear-gradient(116deg,transparent 9%,#ffffed26 31%,transparent 31%,transparent 35%,#fffdee15 35% 40%,transparent 40%),
+    linear-gradient(#26371913 1.6px,transparent 1.6px) 0 0/7px 7px,
+    linear-gradient(90deg,#26371913 1.6px,transparent 1.6px) 0 0/7px 7px;
+  box-shadow:inset 0 0 83px #29371946;
+}
+.panelHeader{position:absolute;top:88px;left:128px;right:128px;display:flex;align-items:center;gap:28px;letter-spacing:.03em;border-bottom:5px solid #43563499;padding-bottom:28px;font-size:68px;line-height:.85}
+.panelHeader b{background:var(--green);color:#c5d6a1;font-weight:400;padding:7px 25px 9px;letter-spacing:.025em;text-shadow:none}
+.panelHeader i{width:20px;height:20px;background:currentColor;border-radius:50%;margin-inline:7px -8px}
+.panelHeader strong{font-weight:400;margin-inline:3px 10px}
+.panelHeader span{margin-left:auto;display:flex}.panelHeader svg{width:57px;height:57px;stroke-width:2.6px}
+.battery{width:91px;height:48px;border:7px solid;position:relative;display:flex;padding:4px;margin-right:10px}
+.battery:before{content:"";width:100%;height:100%;background:linear-gradient(90deg,currentColor 28%,transparent 28% 36%,currentColor 36% 64%,transparent 64% 72%,currentColor 72%)}
+.battery:after{content:"";position:absolute;background:currentColor;width:9px;height:21px;left:100%;top:6px;margin-left:11px}
+.pixelTitle{position:absolute;top:50%;left:137px;font-size:220px;line-height:.79;letter-spacing:-.015em;transform:translateY(-48%);white-space:nowrap}
+.pixelTitle span{display:inline-block}
+.pet{position:absolute;width:752px;height:564px;top:253px;right:105px;display:grid;place-items:center}
+.pet canvas,.endPet canvas{width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(4px 6px 0 #17240d16)}
+.panel .meter{position:absolute;left:132px;width:1656px;height:138px;bottom:81px}
+.quote{position:absolute;left:785px;top:50%;transform:translateY(-48%);white-space:nowrap}
+.quote small{display:block;font:500 38px var(--mono);letter-spacing:.095em;margin:0 0 37px 6px}
+.quote .line{font:400 180px/.84 var(--pixel);letter-spacing:-.01em}
+.quote .line span{display:inline-block}
+#reply .pet{left:76px;right:auto;width:709px}
+.portrait .panelHeader{font-size:50px;gap:15px;top:293px;left:126px;right:175px;padding-bottom:22px}
+.portrait .panelHeader span svg{width:47px;height:47px}
+.portrait .pixelTitle{top:450px;left:120px;width:760px;transform:none;text-align:center;font-size:161px;line-height:.84}
+.portrait .pet,.portrait #reply .pet{left:76px;top:784px;width:850px;height:638px}
+.portrait .panel .meter{left:81px;bottom:255px;width:918px;height:117px}
+.portrait .quote{width:756px;left:123px;top:429px;transform:none;text-align:center}
+.portrait .quote small{margin-bottom:31px}
+.portrait .quote .line{font-size:150px}
+.portrait #reply .pet{top:795px}
+
+/* Three physical actions occupy one continuous moving camera shot. */
+.hero,.listening,.reportText,.endCopy{position:absolute;letter-spacing:-.07em;white-space:nowrap}
+.hero{left:132px;top:50%;transform:translateY(-50%)}
+.brand{display:flex;align-items:center;gap:.16em;font-size:176px;letter-spacing:-.061em;line-height:1.08}
+.brand svg{width:1.03em;height:1.03em;flex:none}
+#introducing .brand svg path:nth-child(2){fill:#ff6529}
+.tagline{margin:46px 0 0 6px;font-size:100px;font-weight:600;line-height:.995;letter-spacing:-.054em}
+.portrait .hero{width:820px;left:96px;top:295px;transform:none;text-align:center}
+.portrait .brand{font-size:135px;justify-content:center}
+.portrait .tagline{font-size:68px;margin:18px auto 0;line-height:.99}
+.bubble{
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:43px;
+  background:var(--ink);border-radius:66px;color:var(--cream);padding:34px 70px 40px;
+  box-shadow:0 17px 31px #4526103d;left:150px;top:335px;
+  font-size:142px;letter-spacing:-.086em;transform-origin:96% 78%;
+}
+.bubble:after{content:"";position:absolute;right:-35px;bottom:0;width:107px;height:92px;background:var(--ink);clip-path:polygon(0 0,100% 100%,0 84%)}
+.bubble canvas{width:107px;height:100px}
+.portrait .bubble{left:50%;top:538px;transform-origin:55% 120%;padding-inline:83px;font-size:159px}
+.portrait .bubble:after{right:31%;bottom:-51px;transform:rotate(23deg)}
+.listening{top:50%;left:945px;transform:translateY(-57%);font-size:124px;line-height:.984}
+.listening .meter{display:block;width:766px;height:144px;margin:0 0 51px 6px}
+.portrait .listening{left:114px;width:776px;top:192px;transform:none;font-size:100px;text-align:center}
+.portrait .listening .meter{margin:0 auto 34px;width:690px;height:99px}
+
+/* The two ink layers use the app's own receipt drawing commands. */
+#report{background:radial-gradient(ellipse at 72% 35%,#494841 0%,#292a26 48%,#191a17 100%);color:var(--cream)}
+.reportText{left:154px;top:50%;transform:translateY(-50%);font-size:176px;line-height:.93;letter-spacing:-.08em}
+.reportText span{color:var(--burn)}
+.paper{width:540px;aspect-ratio:9/16;position:absolute;top:59px;left:1095px;filter:drop-shadow(-6px 14px 5px #120e0944) drop-shadow(19px 57px 31px #120e098c)}
+.slip,.stamp{position:absolute;inset:0;background-size:100% 100%}
+.slip{background-image:linear-gradient(109deg,#fffbee1c 40%,#8d805311 62%,#fffffe16 85%),url('assets/slip.png');clip-path:polygon({{edge}})}
+.stamp{background-image:url('assets/seal.png');transform-origin:70.65% 30%}
+.portrait .paper{left:208px;top:563px;width:621px}
+.portrait .reportText{left:119px;transform:none;text-align:center;width:764px;font-size:108px;top:293px}
+
+#end{background:var(--page)}
+.endCopy{top:50%;left:135px;transform:translateY(-50%);z-index:1}
+.endCopy .brand{font-size:176px}
+.action{font-size:64px;letter-spacing:-.053em;font-weight:600;margin:28px 0 65px 6px}
+.destination{display:flex;align-items:center;gap:35px;margin-left:5px}
+.qr{width:178px;height:178px}.qr svg{width:100%;height:100%;display:block}
+.site{display:flex;align-items:center;gap:19px;font:500 48px/1.23 var(--mono);letter-spacing:-.052em;position:relative}
+.site svg{width:48px;height:48px;stroke:var(--ink)}
+.site:after{content:"";position:absolute;top:calc(100% + 9px);width:100%;height:7px;background:var(--burn)}
+.endPet{position:absolute;width:744px;top:245px;right:51px}
+.endPet canvas{display:block}
+.portrait .endCopy{left:121px;width:762px;top:354px;transform:none;text-align:center}
+.portrait .endCopy .brand{font-size:139px}
+.portrait .action{font-size:53px;margin:32px 0 58px}
+.portrait .destination{justify-content:center;margin:0}
+.portrait .qr{display:none}
+.portrait .site{font-size:55px}
+.portrait .endPet{width:875px;right:141px;top:843px}
+@media(prefers-reduced-motion:reduce){.glass,.grain{background-image:none}}
