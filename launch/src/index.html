@@ -14,20 +14,24 @@
     <div id="table">
       <div id="orange"></div><div id="shadow" data-layout-allow-overflow></div>
     </div>
-    <div id="machine" class="clip" data-start="2.18" data-duration="23.72" data-track-index="1">
+    <div id="machine" class="clip" data-start="4.18" data-duration="23.72" data-track-index="1">
       <canvas id="device" data-layout-allow-overflow width="{{width}}" height="{{height}}"></canvas>
     </div>
-    <article id="street" class="clip setting" data-start="0" data-duration="2.51" data-track-index="2">
-      <canvas data-layout-allow-overflow width="{{cellsX}}" height="{{cellsY}}"></canvas>
-      <div class="question">Nervous around<br>street dogs?</div>
+    <article id="journey" class="clip setting" data-start="0" data-duration="{{walkIn}}" data-track-index="2">
+      <canvas data-layout-allow-overflow width="{{walkW}}" height="{{walkH}}"></canvas>
+      <div class="question">Ever taken the<br>long way home…</div>
     </article>
-    <article id="introducing" class="clip" data-start="2.90" data-duration="2.91" data-track-index="2">
+    <article id="street" class="clip setting" data-start="{{walkIn}}" data-duration="2.51" data-track-index="2">
+      <canvas data-layout-allow-overflow width="{{cellsX}}" height="{{cellsY}}"></canvas>
+      <div class="question">because of<br>a dog?</div>
+    </article>
+    <article id="introducing" class="clip" data-start="4.90" data-duration="3.36" data-track-index="2">
       <div class="hero">
         <div class="brand">{{emblem}}<span>Dog Pass</span></div>
         <div class="tagline">A silent guide.<br>No mic needed.</div>
       </div>
     </article>
-    <article id="send" class="clip" data-start="12.10" data-duration="3.90" data-track-index="3">
+    <article id="send" class="clip" data-start="14.10" data-duration="3.90" data-track-index="3">
       <div class="shareTitle">{{share}}<span>Share the guide<br>with a friend.</span></div>
       <div class="thread">
         <div class="preview">
@@ -37,16 +41,16 @@
         <div class="message">We can take<br>another route.</div>
       </div>
     </article>
-    <article id="room" class="clip setting" data-start="16" data-duration="2.41" data-track-index="3">
+    <article id="room" class="clip setting" data-start="18" data-duration="2.41" data-track-index="3">
       <canvas data-layout-allow-overflow width="{{cellsX}}" height="{{cellsY}}"></canvas>
       <div class="question">Back home<br>with your dog?</div>
     </article>
-    <article id="play" class="clip" data-start="19.19" data-duration="2.20" data-track-index="2">
+    <article id="play" class="clip" data-start="21.19" data-duration="2.20" data-track-index="2">
       <div class="demoTitle">
         <div>Turn your words<br>into woofs.</div>
       </div>
     </article>
-    <article id="reply" class="clip panel" data-start="25.43" data-duration="2.57" data-track-index="4">
+    <article id="reply" class="clip panel" data-start="27.43" data-duration="2.57" data-track-index="4">
       <div class="panelHeader"><b>LISTEN</b><i></i>DEMO<span>{{mic}}</span><strong>00:04</strong><div class="battery"></div></div>
       <div class="observation">
         <div class="pet"><canvas width="64" height="48"></canvas></div>
@@ -60,7 +64,7 @@
       </div>
       <div class="glass"></div>
     </article>
-    <article id="end" class="clip" data-start="28.00" data-duration="4.00" data-track-index="5">
+    <article id="end" class="clip" data-start="30.00" data-duration="5.00" data-track-index="5">
       <div class="endCopy">
         <div class="brand">{{emblem}}<span>Dog Pass</span></div>
         <div class="action">Share the free guide.</div>

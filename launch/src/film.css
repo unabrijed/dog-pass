@@ -17,7 +17,7 @@ body{background:#e8e4da;color:var(--ink);font:700 60px/1 'Space Grotesk Variable
   border-radius:48px;background:#31190b;filter:blur(32px);box-shadow:58px 65px 85px #451a05b8;
 }
 #machine{z-index:1}
-#street,#introducing,#play{z-index:2}
+#journey,#street,#introducing,#play{z-index:2}
 #send,#room{z-index:3}
 #reply{z-index:4}
 #end{z-index:5}
@@ -77,6 +77,8 @@ body{background:#e8e4da;color:var(--ink);font:700 60px/1 'Space Grotesk Variable
   font:400 157px/.79 var(--pixel);letter-spacing:-.018em;color:#1b3330;
   text-shadow:0 5px #f8ebc56b;
 }
+#journey .question{top:116px;left:693px;width:1040px;font-size:142px}
+.portrait #journey .question{top:348px;left:79px;width:857px;font-size:130px;line-height:.82}
 #street .question{top:76px;left:343px;width:1234px}
 #room .question{color:#452b22;font-size:141px;left:207px;width:762px;top:163px;text-align:left}
 .portrait #street .question,.portrait #room .question{left:81px;width:860px;text-align:center;font-size:145px;line-height:.82}
