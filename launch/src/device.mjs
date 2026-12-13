@@ -2,7 +2,7 @@ const THREE=window.THREE
 import geo from '../build/geometry.json'
 import levels from '../build/levels.json'
 import {drawDog} from '../../src/ui/dogArt.ts'
-import {cameraMoves,unit,pulse,slide,out,clamp} from './motion.mjs'
+import {cameraMoves,unit,pulse,slide,out,clamp,cue,smooth} from './motion.mjs'
 
 const frame = geo.ready.body
 const radians = Math.PI/180
@@ -112,37 +112,40 @@ function shellMaterial(map,color,gloss=.28,glass=0) {
   }})
 }
 
-const phase = t=> t<5.56?'ready':t<6.68?'recording':t<7.8?'preview':t<8.99?'playing':
-  t<9.58?'preview':t<10.44?'listen':t<12.17?'listening':t<12.58?'scan':'result'
+const phase = t=>t<6.48?'street':t<8.79?'stand':t<16?'aside':t<18.94?'street':
+  t<21.72?'ready':t<cue.listen?'talking':t<cue.result?'scan':'result'
 
-function display(images) {
-  const c=surface(1516,1172),pet=surface(64,48)
+function display(images,scenes,vertical) {
+  const c=surface(1518,1173),pet=surface(64,48)
   const tex=texture(c.canvas)
   const {x,y,w,h}=geo.ready.screen
   let previous=''
   function draw(state,t) {
-    const {dog,time,wave,play,limit,bar}=geo[state]
-    const active=state==='playing'||state==='listening'||state==='recording'
-    const frame=Math.floor(t*(active?24:12))
-    const mark=state+frame
+    const {dog,time,wave,primary,next}=geo[state]
+    const active=state==='talking'||state==='scan'
+    const tap=state==='street'?6.42:state==='stand'?8.73:state==='ready'?21.66:Infinity
+    const press=unit(t,tap-.21,tap+.06)
+    const street=t<3,home=t>18&&t<19.24
+    const frame=Math.floor(t*(active?30:12))
+    const mark=state+(street||home||press>0&&press<1?t:frame)
     if(mark===previous)return
     previous=mark
     c.setTransform(1,0,0,1,0,0)
     c.drawImage(images[state+'-lcd'],0,0,c.canvas.width,c.canvas.height)
     c.setTransform(c.canvas.width/w,0,0,c.canvas.height/h,-x*c.canvas.width/w,-y*c.canvas.height/h)
-    const elapsed=t-({playing:7.82,recording:5.56,listening:10.4}[state]||0)
-    const env=levels[state]||levels.recording
-    const k=Math.round(elapsed*50)
+    const env=state==='scan'?levels.listening:levels.playing
+    const elapsed=state==='scan'?(t-cue.listen)*1.8/1.3:t-cue.play
+    const k=Math.floor(elapsed*50)
     const level=(env[k]||0)/100
-    const sec=Math.floor(Math.max(1,t-1.5))
+    const sec=Math.floor(Math.max(0,t-(t>=21.72?21.72:2.4)))
     c.font='23px "Jersey 10"'
-    c.textAlign='center'; c.textBaseline='middle';c.fillStyle='#273522'
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#273522'
     c.fillText('00:'+String(sec).padStart(2,'0'),time.x+time.w/2,time.y+time.h/2+1,time.w)
     if(dog) {
-      const pose=state==='scan'?'think':state==='result'?'confused':
-        state==='recording'||state==='listening'?'listen':
-        state==='playing'?'speak':t>3.56&&t<4.24?'play':'idle'
-      drawDog(pet,{pose,frame:Math.floor((t-1.6)*12),level,blink:t>3.05&&t<3.21,twitch:t>4.26&&t<4.48})
+      const pose=state==='scan'?'think':state==='result'?'play':
+        state==='talking'?(t<cue.play?'listen':'speak'):t>4.37&&t<4.95?'sit':'idle'
+      drawDog(pet,{pose,frame:Math.max(0,Math.floor((t-2.42)*12)),level,
+        blink:t>3.75&&t<3.91||t>20.19&&t<20.33,twitch:t>4.12&&t<4.32})
       const scale=Math.min(dog.w/64,dog.h/48)
       c.imageSmoothingEnabled=false
       c.drawImage(pet.canvas,dog.x+(dog.w-64*scale)/2,dog.y+(dog.h-48*scale)/2,64*scale,48*scale)
@@ -151,34 +154,53 @@ function display(images) {
     if(wave) {
       const count=100,step=wave.w/count
       for(let i=0;i<count;i++){
-        const preview=state==='preview'
-        const a=preview?(levels.recording[Math.floor(i*levels.recording.length/count)]||0)/100:
-          Math.max(level*.7,(env[k-7+Math.floor(i*14/count)]||0)/100)
-        const v=(preview?a:a*(.36+.64*Math.abs(Math.cos(i*1.71+frame))))*wave.h*.86
+        const a=Math.max(level*.65,(env[k-7+Math.floor(i*14/count)]||0)/100)
+        const v=a*(.36+.64*Math.abs(Math.cos(i*1.71+frame)))*wave.h*.86
         c.fillRect(wave.x+i*step,wave.y+wave.h/2-Math.max(1,v/2),step*.67,Math.max(2,v))
       }
     }
-    if(limit){
-      const timer=Math.max(0,elapsed)
-      c.font='500 14px "IBM Plex Mono"'
-      c.fillText(timer.toFixed(1)+' / 10s · Release to finish',limit.x+limit.w/2,limit.y+limit.h*.65,limit.w)
-      for(let i=0;i<50;i++){
-        c.globalAlpha=i<timer*5?1:.22
-        c.fillRect(bar.x+i*bar.w/50,bar.y,bar.w*.015,bar.h)
+    // Keep the gesture tips still so there is time to read them. The focus
+    // ring and a brief LCD inversion identify only the key being activated.
+    const button=primary||next
+    if(button&&press>0&&press<1){
+      const {x:a,y:b,w:width,h:height}=button
+      const r=6-out(press)*4
+      c.globalAlpha=Math.min(1,press*4)
+      c.strokeStyle='#2a3921';c.lineWidth=1.7
+      c.strokeRect(a-r,b-r,width+2*r,height+2*r)
+      if(t>=tap-.04){
+        c.globalAlpha=.5
+        c.fillStyle=next?'#23351f':'#bdcc9d'
+        c.fillRect(a,b,width,height)
       }
       c.globalAlpha=1
     }
-    if(play&&state==='preview'&&t>=7.58&&t<7.82){
-      const a=out(unit(t,7.58,7.8))
-      c.strokeStyle='#283522';c.lineWidth=1.5
-      c.strokeRect(play.x-1-a*2,play.y-1-a*2,play.w+2+a*4,play.h+2+a*4)
+    // Full-frame pixel scenery and the texture have identical projections
+    // at the handoff. The physical screen then carries the camera move.
+    if(street||home){
+      const z=vertical?6.62:5.12
+      const m=1/z-2/2550
+      const dw=(vertical?1080:1920)*m,dh=(vertical?1920:1080)*m
+      const left=224-dw/2,top=242.8-dh/2
+      const scene=home?scenes.room:scenes.street
+      c.imageSmoothingEnabled=false
+      c.globalAlpha=1-smooth(home?unit(t,18.27,18.61):unit(t,2.44,2.89))
+      if(vertical){
+        c.drawImage(scene,0,0,1,scene.height,x,top,left-x+.5,dh)
+        c.drawImage(scene,scene.width-1,0,1,scene.height,left+dw-.5,top,x+w-left-dw+1,dh)
+      }else{
+        c.drawImage(scene,0,0,scene.width,1,left,y,dw,top-y+.5)
+        c.drawImage(scene,0,scene.height-1,scene.width,1,left,top+dh-.5,dw,y+h-top-dh+1)
+      }
+      c.drawImage(scene,left,top,dw,dh)
+      c.globalAlpha=1;c.imageSmoothingEnabled=true
     }
     tex.needsUpdate=true
   }
   return {draw,tex}
 }
 
-export function device(canvas,images,shadow) {
+export function device(canvas,images,shadow,scenes) {
   const width=canvas.width,height=canvas.height,vertical=width<height
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})
   renderer.setSize(width,height,false)
@@ -187,7 +209,7 @@ export function device(canvas,images,shadow) {
   const view=new THREE.PerspectiveCamera(30,width/height,1,10000)
   const marks=cameraMoves(vertical)
   scene.add(root); root.add(model)
-  const skins=Object.fromEntries(['ready','recording','listen','playing','listening'].map(s=>[s,texture(images[s+'-shell'])]))
+  const skins=Object.fromEntries(['street','stand','ready','talking','scan','result'].map(s=>[s,texture(images[s+'-shell'])]))
   const white=[.935,.916,.877],graphite=[.238,.233,.216],orange=[1,.333,.085]
   const base=shellMaterial(skins.ready,white)
   function add(geometry,material) {
@@ -204,19 +226,21 @@ export function device(canvas,images,shadow) {
   const keys=shellMaterial(skins.ready,white,.69)
   const power=shellMaterial(skins.ready,graphite,.65)
   const keyProfile=[[.3,-.4,.58],[.3,.6,.83],[.05,3.6,.98],[.3,4.55,1.1,.55],[1.07,5.25,1.06,1.41]]
+  let shareButton
   for(const k of geo.ready.keys) {
-    if(['key','power','end','utility'].includes(k.name))add(solid(k,k.radius,keyProfile),k.name==='power'?power:keys)
+    if(['key','power','end','utility'].includes(k.name)){
+      const key=add(solid(k,k.radius,keyProfile),k.name==='power'?power:keys)
+      if(k.name==='end')shareButton=key
+    }
   }
   const bezel=shellMaterial(skins.ready,[.21,.219,.193],.38)
   add(solid(keyBy('bezel'),20,[[0,-.4,.74],[0,1.2,1],[.7,1.8,1]]),bezel)
-  const lcd=display(images)
+  const lcd=display(images,scenes,vertical)
   add(solid(geo.ready.screen,10,[[0,2,1]],geo.ready.screen),shellMaterial(lcd.tex,graphite,0,1))
   const micMaterial=shellMaterial(skins.ready,orange,.92)
   const cap=keyBy('ptt')
   const micProfile=[[.8,-3,.45],[.3,.5,.56],[0,2,.82],[0,8,.89],[.25,9.2,.99,.55],[.92,10,1,1.29]]
-  const mic=add(solid(cap,70,micProfile),micMaterial)
-  const pressedMaterial=shellMaterial(skins.recording,orange,.84)
-  const pressed=add(solid(keyBy('ptt','recording'),70,micProfile),pressedMaterial)
+  add(solid(cap,70,micProfile),micMaterial)
   // A stationary, unlit version of the three labels is revealed under the switch.
   const rail=geo.ready.rail
   add(solid(rail,13,[[0,.12,1]],rail),shellMaterial(texture(images.rail),white))
@@ -249,21 +273,19 @@ export function device(canvas,images,shadow) {
   }
 
   function setTime(t) {
-    if(t<1.65||t>13.31)return
-    const shot=marks(t)
-    const {x,y,zoom,rx,ry,rz,focusX,focusY}=shot
-    const travel=slide(unit(t,9.46,9.78))
-    const down=pulse(t,5.5,6.66,.12)+pulse(t,10.38,12.10,.12)
+    if(t<2.18||t>12.59&&t<17.98||t>25.91){
+      shadow.style.opacity='0'
+      return
+    }
+    const {x,y,zoom,rx,ry,rz,focusX,focusY}=marks(t)
+    const travel=2-2*slide(unit(t,18.78,19.10))+slide(unit(t,23.96,24.30))
     const state=phase(t)
-    const skin=travel>=.5?(down>.5?skins.listening:skins.listen):
-      down>.5?skins.recording:state==='playing'?skins.playing:skins.ready
-    for(const mat of [base,keys,bezel])mat.uniforms.paper.value=skin
+    const skin=skins[state==='aside'?'stand':state]
+    for(const mat of [base,keys,bezel,micMaterial])mat.uniforms.paper.value=skin
     switchTo(travel)
-    micMaterial.uniforms.paper.value=skin
-    pressedMaterial.uniforms.paper.value=skin
-    mic.visible=down<=.5;pressed.visible=!mic.visible
-    mic.position.z=-down*8
-    pressed.position.z=-down*8
+    const press=pulse(t,11.92,12.10,.10)
+    shareButton.position.z=-4.4*press
+    shareButton.position.y=-2.7*press
     lcd.draw(state,t)
     // Set the lens before translating the orbit target. Three's vertical FOV
     // is derived from the fixed virtual focal length, in output pixels.
