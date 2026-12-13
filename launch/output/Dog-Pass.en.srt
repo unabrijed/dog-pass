@@ -1,0 +1,48 @@
+1
+00:00:00,050 --> 00:00:01,100
+[Doorbell rings]
+
+2
+00:00:01,170 --> 00:00:02,750
+[Three electronic barks]
+
+3
+00:00:02,800 --> 00:00:05,150
+[Playful synth beat]
+
+4
+00:00:05,500 --> 00:00:06,730
+[Button clicks]
+Hello!
+
+5
+00:00:07,810 --> 00:00:09,200
+[Two simulated woofs]
+
+6
+00:00:09,380 --> 00:00:10,300
+[Switch clicks]
+
+7
+00:00:10,500 --> 00:00:12,150
+[Three short barks]
+
+8
+00:00:12,920 --> 00:00:13,750
+[Rapid typing]
+
+9
+00:00:13,800 --> 00:00:15,210
+[Doorbell rings again]
+
+10
+00:00:15,390 --> 00:00:16,620
+[Receipt printer whirs]
+
+11
+00:00:16,750 --> 00:00:17,650
+[Stamp thumps]
+
+12
+00:00:18,520 --> 00:00:21,830
+[Three bright beeps as the music fades]

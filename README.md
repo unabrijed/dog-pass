@@ -2,6 +2,8 @@
 
 **Communicate and win.** An installable React and TypeScript audio device for playful use with familiar pets. The silent guide is for unfamiliar dogs. Dog Pass cannot translate a dog's thoughts, determine consent, predict a bite or guarantee safe passage.
 
+[Watch the 22-second launch film](launch/output/Dog-Pass-widescreen.mp4) · [Vertical cut](launch/output/Dog-Pass-vertical.mp4) · [HyperFrames source and render instructions](launch/README.md)
+
 ## Run it
 
 Use Yarn Classic 1.22.22 and a recent Node.js release compatible with Vite 8.

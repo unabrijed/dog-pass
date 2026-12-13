@@ -3,3 +3,4 @@ output/*
 !output/Dog-Pass-*.mp4
 !output/Dog-Pass-*.jpg
 .hyperframes/
+!output/Dog-Pass.en.srt
