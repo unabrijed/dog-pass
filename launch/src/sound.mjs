@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {build} from 'esbuild'
-import {length,clamp,unit,cue} from './motion.mjs'
+import {length,clamp,unit,cue,walkIn} from './motion.mjs'
 import {lines} from './lines.mjs'
 
 // The Guide sequence has a quiet instrumental bed and narration. All
@@ -26,7 +26,7 @@ export async function soundtrack() {
   let seed=4201
   const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/2147483648-1}
   function sound(track,start,duration,gain,pan,fn,send=0) {
-    const s=Math.round(start*rate),n=Math.min(size-s,Math.round(duration*rate))
+    const s=Math.round((walkIn+start)*rate),n=Math.min(size-s,Math.round(duration*rate))
     const l=Math.sqrt(1-pan),r=Math.sqrt(1+pan)
     for (let i=0;i<n;i++){
       const a=gain*fn(i/rate,i/duration/rate)*clamp((n-i)/100)
@@ -120,6 +120,9 @@ export async function soundtrack() {
     [38,54,57,61,64],[42,57,61,64,66],[43,55,59,62,66],[45,55,59,61,64],
     [47,57,62,66,69],[43,55,59,62,66],[45,55,59,61,64],[38,54,57,61,64]
   ]
+  // Pick up the opening question with the chord that leads into the reveal.
+  piano(-walkIn+.04,43,2.52,.072)
+  for(const [i,n] of [55,59,62,66].entries())piano(-walkIn+.05+i*.033,n,2.32,.036,(i-1.5)*.21)
   for(let i=0;i<16;i++){
     const t=i*2, [root,...voicing]=harmony[i]
     if(i<8){
@@ -149,24 +152,25 @@ export async function soundtrack() {
       }
     }
   }
-  for (const [at,n] of [[.02,78],[.31,81],[1.79,76],[2.04,81],[2.27,85],[2.54,83],[3.54,81],
-    [5.63,79],[5.84,78],[6.08,74],[8.34,71],[8.61,74],[10.59,76],[11,73],
+  for (const [at,n] of [[-1.93,74],[-1.54,78],[-.65,76],[.02,78],[.31,81],[1.79,76],[2.04,81],[2.27,85],[2.54,83],[3.54,81],
+    [5.98,79],[6.15,78],[6.32,74],[8.34,71],[8.61,74],[10.59,76],[11,73],
     [12.46,78],[12.76,81],[13.49,76],[15.52,74],[15.76,78]]){
     piano(at,n,.94,.045,.18*Math.sin(at*5))
   }
   const tune=[[0,78],[.26,81],[.65,83],[.89,81],[1.26,76],[1.75,74]]
   for(const [i,n] of tune){
     pluck(16.02+i,n,.068,.48,i%1-.38)
-    pluck(28.02+i,n+2,.056,.48,i%1-.37)
+    pluck(28.02+i,n+2,.04,.48,i%1-.37)
   }
   for(const [t,n] of [[18.01,76],[18.32,73],[18.67,69],[19,74],[20.77,79],[21.03,78],[21.28,76],
     [24.12,74],[24.38,78],[25.25,81],[25.59,85],[27.88,79]])pluck(t,n,.052,.36,.12)
-  for(const [i,n] of [74,78,81,86].entries())pluck(30.02+i*.12,n,.078,1.54-i*.08,(i-1.5)*.17)
-  chord(30.0,harmony[0].slice(1),.9)
+  for(const [i,n] of [74,78,81,86].entries())pluck(31.1+i*.12,n,.078,1.64-i*.08,(i-1.5)*.17)
+  chord(31.08,harmony[0].slice(1),.9)
+  piano(31.09,50,1.86,.073)
   // Low air movement supports camera changes. No clicks, notifications,
   // simulated animal calls or microphone sounds play on the street.
   sweep(2.29,.76,.135,-.16)
-  sweep(5.47,.52,.073,.12)
+  sweep(5.94,.45,.052,.12)
   sweep(10.96,.57,.078,.14)
   sweep(12.01,.54,.10,-.21)
   sweep(15.83,.44,.16,.21)
@@ -183,6 +187,20 @@ export async function soundtrack() {
   sweep(27.78,.38,.17,-.17)
   for(const [i,f] of [440,660,880].entries())sound(fx,28.15+i*.072,.2,.089,0,t=>clamp(t*333)*Math.exp(-32*t)*sin(f*t),.14)
 
+  // Soft footfalls follow the four alternating heel strikes in the tracking shot.
+  for(let i=0;i<4;i++){
+    const at=.12+i*.5-walkIn
+    let grain=0,low=0
+    sound(fx,at-.033,.215,i===3?.096:.077,-.27+.06*i,t=>{
+      grain+=.23*(rand()-grain)
+      low+=.048*(grain-low)
+      const hit=Math.max(t-.033,0)
+      const sole=Math.sin(Math.PI*clamp(t/.156))**2
+      const weight=clamp(hit*250)*Math.exp(-hit*30)
+      return sole*(grain-low)*.78+weight*(sin(102*hit+.47*(1-Math.exp(-87*hit)))+.35*low)
+    },.11)
+  }
+
   // Match the short, locally synthesized reads before mixing. A small
   // pitch shift gives the joke its own character.
   const captions=[]
@@ -196,12 +214,15 @@ export async function soundtrack() {
     const rms=Math.sqrt(samples.reduce((n,v)=>n+v*v,0)/samples.length)
     const hz=24000*(key==='reply'?1.075:key==='walk'?1.028:1)
     const end=start+samples.length/hz
-    clip({samples,rate:hz},start,.107/rms,spoken,key==='reply'?.088:.031)
+    // Keep the complete take and a quiet beat before the camera or fade.
+    if(key==='mic'&&end>walkIn+5.83)throw Error('Give the mic line more time before leaving the title')
+    if(key==='end'&&end>length-1.5)throw Error('Leave room for the closing cadence')
+    clip({samples,rate:hz},start-walkIn,.107/rms,spoken,key==='reply'?.088:.031)
     captions.push([Math.max(0,start-.035),end+.10,words])
     duck.push([start,end])
   }
-  duck.push([cue.play,cue.listen])
-  captions.push([cue.play,cue.listen-.045,'[Four playful synthetic woofs]'])
+  duck.push([walkIn+cue.play,walkIn+cue.listen])
+  captions.push([walkIn+cue.play,walkIn+cue.listen-.045,'[Four playful synthetic woofs]'])
   captions.sort(([a],[b])=>a-b)
   const stamp=t=>new Date(Math.round(t*1000)).toISOString().slice(11,23).replace('.',',')
   const srt=captions.map(([start,end,text],i)=>{
@@ -223,7 +244,7 @@ export async function soundtrack() {
     const t=i/rate
     for(let c=0;c<2;c++){
       const echoes=taps.reduce((s,[d,g],j)=>s+(wet[(c+j)%2][i-Math.round((d+.006*c)*rate)]||0)*g,0)
-      const bed=music[c][i]*(t<16?.83:.78)*(1-.64*gain[i])
+      const bed=music[c][i]*(t<walkIn+16?.83:.78)*(1-.64*gain[i])
       const value=bed+fx[c][i]+echoes*.78+spoken[c][i]
       bus[c][i]=Math.tanh(value*1.51)*clamp((length-t)/.52)
     }
