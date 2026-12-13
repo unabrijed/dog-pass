@@ -1,4 +1,7 @@
-export const length = 32
+// Film time includes the walk to the corner. Product animation uses local
+// time from the cut to the street so its camera and LCD share a clock.
+export const walkIn = 2
+export const length = 35
 export const rate = 60
 export const clamp = n => Math.max(0, Math.min(1,n))
 export const unit = (t,a,b) => clamp((t-a)/(b-a))
@@ -32,10 +35,10 @@ export function cameraMoves(vertical) {
   const marks=[
     [2.38, smooth,.5,.5,match,0,0,0,224,242.8],
     [3.19, slide,v?.475:.724,v?.602:.508,v?1.215:1.07,-9,-20,-9,224,426],
-    [5.42, smooth,v?.475:.726,v?.6:.493,v?1.22:1.043,-5,-7,-5,224,426],
-    [6.06, slide, .50,v?.485:.525,v?4.08:5.76,-12,10,5,135,347],
-    [6.42, smooth,.5,.51,v?4.14:5.9,-9,9,4,135,351],
-    [6.98, slide,v?.481:.5,v?.48:.5,v?2.33:3.14,1,-4,-1.9,224,243],
+    [5.91, smooth,v?.475:.726,v?.6:.493,v?1.22:1.043,-5,-7,-5,224,426],
+    [6.38, slide, .50,v?.485:.525,v?4.08:5.76,-12,10,5,135,347],
+    [6.67, smooth,.5,.51,v?4.14:5.9,-9,9,4,135,351],
+    [7.12, slide,v?.481:.5,v?.48:.5,v?2.33:3.14,1,-4,-1.9,224,243],
     [8.71, smooth,v?.481:.5,v?.482:.5,v?2.35:3.20,0,0,0,224,243],
     [9.22, smooth,v?.481:.5,v?.48:.50,v?2.32:3.16,0,1,.7,224,243],
     [10.89,smooth,v?.481:.5,v?.48:.50,v?2.36:3.23,2,3,1.5,224,243],
@@ -69,5 +72,5 @@ export function cameraMoves(vertical) {
 // The sample follows startDemo and demoReply in the app. Its four-note
 // Walk cue lasts 1.54 s and analysis runs for a further 1.30 s.
 export const cue={play:22.56, listen:24.10, result:25.40}
-export const coverAt=4.12
-export const guideCut={first:16,last:28}
+export const coverAt=6.12
+export const guideCut={first:18,last:30}

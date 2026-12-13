@@ -112,7 +112,7 @@ function shellMaterial(map,color,gloss=.28,glass=0) {
   }})
 }
 
-const phase = t=>t<6.48?'street':t<8.79?'stand':t<16?'aside':t<18.94?'street':
+const phase = t=>t<6.70?'street':t<8.79?'stand':t<16?'aside':t<18.94?'street':
   t<21.72?'ready':t<cue.listen?'talking':t<cue.result?'scan':'result'
 
 function display(images,scenes,vertical) {
@@ -123,7 +123,7 @@ function display(images,scenes,vertical) {
   function draw(state,t) {
     const {dog,time,wave,primary,next}=geo[state]
     const active=state==='talking'||state==='scan'
-    const tap=state==='street'?6.42:state==='stand'?8.73:state==='ready'?21.66:Infinity
+    const tap=state==='street'?6.64:state==='stand'?8.73:state==='ready'?21.66:Infinity
     const press=unit(t,tap-.21,tap+.06)
     const street=t<3,home=t>18&&t<19.24
     const frame=Math.floor(t*(active?30:12))
