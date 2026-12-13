@@ -23,6 +23,23 @@ const similarity=(a,b)=>{
   }
   return dot/Math.sqrt(aa*bb)
 }
+// A short lost syllable can pass whole-film correlation. Compare the end
+// of each key line to its isolated take, including in a fresh checkout
+// with no build/score. Ignore the silent padding after the consonant.
+const endings=lines.filter(([name])=>['street','reveal','mic','end'].includes(name)).map(([name,start,words])=>{
+  const voice=pcm('src/voice/'+name+'.wav')
+  const end=voice.findLastIndex(s=>Math.abs(s)>.01)+1
+  const span=Math.round(.14*16000)
+  assert(end>=span,'Empty voice take for '+words)
+  return {words,until:Math.round(start*16000)+end,sample:voice.subarray(end-span,end)}
+})
+function checkEndings(encoded){
+  for(const {words,until,sample} of endings){
+    const measured=encoded.subarray(until-sample.length,until)
+    assert(similarity(sample,measured)>.75,'Check the final syllable of '+words)
+  }
+  assert(encoded.subarray(-1600).every(s=>Math.abs(s)<.01),'Closing chord cut off before fading')
+}
 const frames=(file,portrait=true)=>ffmpeg('-i',file,'-an','-vf',
   'scale='+(portrait?'36:64':'64:36')+',format=gray','-fps_mode','passthrough','-f','rawvideo','pipe:1')
 const pixels=64*36
@@ -73,6 +90,7 @@ for (const [name,w,h,seconds] of targets) {
     const encoded=pcm(file)
     assert(Math.abs(encoded.length-16000*seconds)<500)
     assert(encoded.every(Number.isFinite))
+    checkEndings(encoded)
     if(reference){
       correlation=similarity(reference,encoded)
       assert(correlation>.97,'Audio timing mismatch, correlation '+correlation)
