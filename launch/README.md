@@ -1,19 +1,20 @@
 # Dog Pass launch film
 
-**The doorbell started it.** A 22-second product film about a greeting, three barks and a fictional reply. Both cuts use 60 fps H.264 video and 48 kHz stereo AAC.
+**On your street, at home** follows a walker who pauses at a street corner. Dog Pass opens its silent guide. A friend shares the guide with a message offering another route. Back home, the walker tries a playful example with their own dog.
 
-| Cut | Video | Upload cover |
+| Cut | Video | Cover |
 | --- | --- | --- |
-| Widescreen, 1920 × 1080 | [Watch or download](output/Dog-Pass-widescreen.mp4) | [JPG](output/Dog-Pass-widescreen.jpg) |
-| Vertical, 1080 × 1920 | [Watch or download](output/Dog-Pass-vertical.mp4) | [JPG](output/Dog-Pass-vertical.jpg) |
+| 32 seconds · widescreen · 1920 × 1080 | [Watch the launch film](output/Dog-Pass-widescreen.mp4) | [JPG](output/Dog-Pass-widescreen.jpg) |
+| 32 seconds · vertical · 1080 × 1920 | [Watch the phone cut](output/Dog-Pass-vertical.mp4) | [JPG](output/Dog-Pass-vertical.jpg) |
+| 20 seconds · vertical · 1080 × 1920 | [Share the silent guide](output/Dog-Pass-guide.mp4) | [JPG](output/Dog-Pass-guide.jpg) |
 
-[English captions](output/Dog-Pass.en.srt) fit both cuts. The widescreen end card includes a QR code for [Dog Pass](https://dog-pass.vercel.app/). The phone cut uses a larger web address.
+The [English captions](output/Dog-Pass.en.srt) fit both narrated videos. The guide cut contains only the street sequence and the end card. It has no audio track. All three files use H.264 at 60 fps, and the narrated versions include 48 kHz stereo AAC. The widescreen QR code opens [Dog Pass](https://dog-pass.vercel.app/). The illustrated [reading guide](https://dog-pass.vercel.app/guide/) is the link shown in the example conversation.
 
 ## Render locally
 
-Use Node 22.19 or later, FFmpeg with libx264, and FFprobe. The [HyperFrames CLI](https://github.com/heygen-com/hyperframes) is pinned in this folder. No desktop app, API key, paid service or microphone is required. The first run can download a headless browser.
+Use Node 22.19 or later, FFmpeg with libx264, and FFprobe. The [HyperFrames CLI](https://github.com/heygen-com/hyperframes) is pinned here. No desktop editor, API key, paid service or microphone is required. The first run can download a headless browser.
 
-Start at the Dog Pass repository root. The app provides React, Playwright, Sharp, the three typefaces and the actual device components.
+Start at the repository root. The app supplies React, Playwright, Sharp, the typefaces, the public link preview and the actual device components.
 
 ```sh
 yarn install --frozen-lockfile
@@ -27,25 +28,30 @@ npm run render
 npm run verify
 ```
 
-`npm run render` renders the masters into `output/masters/`, then creates smaller two-pass distribution copies in `output/`. Only the distribution copies, covers and captions belong in Git. `npm run verify` checks the streams, decodes every frame, checks audio timing against the score when available and extracts the covers at 3.25 seconds.
+`npm run render` writes the two high-quality masters to `output/masters/` and creates the three smaller two-pass exports and captions in `output/`. The guide cut uses frames 0–959 and 1680–1919 of the vertical master. The masters and temporary assets are ignored by Git. The whole `launch/` project is excluded from web deployment.
+
+`npm run verify` checks file size, frame count, timing, audio, captions and fast-start metadata. It decodes every frame, checks the silent excerpt against the vertical film and extracts upload covers from the actual MP4s.
 
 ## Edit and preview
 
-- `npm run preview -- landscape` or `npm run preview -- portrait` starts the local HyperFrames editor. Stop it with Ctrl+C.
+- See the [storyboard and timing](STORYBOARD.md). Keep edits in `src/`. Run `npm run build` after editing and `npm run assets` first if app screens, illustrations, demo content or URLs have changed.
+- `npm run preview -- landscape` or `npm run preview -- portrait` opens the corresponding HyperFrames project. Stop the local preview with Ctrl+C.
 - `npm run frames` makes a contact sheet for each cut. `npm run proof -- portrait` renders a lower-frame-rate draft.
-- `npm run render -- portrait` renders one orientation. `npm run export` re-encodes both existing masters without rendering again.
-- Edit the source files below and run `npm run build` to refresh both compositions. The build regenerates `build/landscape` and `build/portrait`, so keep lasting edits in `src/`. Rerun `npm run assets` after changing the app UI, receipt, demo data or destination URL.
+- `npm run render -- portrait` creates both vertical exports. `npm run export` re-encodes both masters without rendering the animation again.
 
-| File | What it controls |
+| Source | Contents |
 | --- | --- |
-| `src/index.html` and `src/film.css` | Copy, typography and the two layouts |
-| `src/film.mjs` | The seekable GSAP timeline, pixel animation and meters |
-| `src/motion.mjs` and `src/device.mjs` | Camera moves, Three.js geometry, key travel and LCD playback |
-| `src/mock-device.jsx` and `src/prepare.mjs` | Reproducible app states, display textures, receipt, URL and QR code |
-| `src/sound.mjs` | Music, sound effects, voice conversion and waveform data |
+| `src/index.html` and `src/film.css` | Text, hierarchy and the two layouts |
+| `src/scenery.mjs` | Original, frame-addressable street and living room pixel scenes |
+| `src/film.mjs` and `src/motion.mjs` | GSAP timeline, camera positions, device timing and sprite animation |
+| `src/device.mjs` | Three.js geometry, lit keys, LCD textures and mode selector |
+| `src/mock-device.jsx` and `src/prepare.mjs` | Reproducible React views, display geometry, brand marks and links |
+| `src/voice/`, `src/lines.mjs` and `src/sound.mjs` | Local voice takes, English captions, original score, sound effects and example waveform |
 
-## Assets and sound
+## Sources and sound
 
-The app supplies its own original artwork, sound engine and fictional reply. The film uses a fixed demonstration receipt with no user data. The pixel dog comes from [dogArt.ts](../src/ui/dogArt.ts) and the paper and paw stamp come from [ReceiptGenerator.ts](../src/session/ReceiptGenerator.ts).
+The street sequence uses [the app’s guide copy](../src/content.ts) and [illustrations](../src/ui/GestureGuide.tsx). The score and narrator belong to the film. Guide mode stays silent. The friend’s note is an illustrative personal message beside the app’s actual link preview.
 
-The one-word synthetic greeting in `src/hello.wav` was generated locally with the [Kokoro 82M ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), voice `af_heart`. The app's [analyzer](../src/audio/AudioAnalyzer.ts) and [synthesizer](../src/audio/Synth.ts) turn it into the woof heard in the film. The original score and sound effects are synthesized locally on every build.
+The [pixel dog](../src/ui/dogArt.ts) wakes at home. The demo uses the [Walk preset](../src/audio/Synth.ts) and the [analyzer](../src/audio/AudioAnalyzer.ts) with the same example as [the app](../src/useDevice.ts). The measured events and fictional caption appear separately. The film contains no personal recordings or live sessions.
+
+Narration was synthesized locally with the [Kokoro 82M ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and the `af_heart` voice. The WAV takes are included, so a rebuild needs no speech model. Space Grotesk, IBM Plex Mono and Jersey 10 come from the app’s bundled Fontsource packages.
