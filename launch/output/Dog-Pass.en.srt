@@ -1,55 +1,59 @@
 1
-00:00:00,205 --> 00:00:02,068
-Nervous around street dogs?
+00:00:00,065 --> 00:00:02,065
+Ever taken the long way home…
 
 2
-00:00:02,645 --> 00:00:04,435
-Dog Pass opens in silence.
+00:00:02,115 --> 00:00:03,537
+because of a dog?
 
 3
-00:00:04,495 --> 00:00:05,795
-No mic needed.
+00:00:04,285 --> 00:00:06,305
+Dog Pass opens in silence.
 
 4
-00:00:06,335 --> 00:00:08,299
-If a dog approaches, stand still.
+00:00:06,355 --> 00:00:07,834
+No mic needed.
 
 5
-00:00:08,895 --> 00:00:10,390
-Look aside. Don’t run.
+00:00:08,435 --> 00:00:10,399
+If a dog approaches, stand still.
 
 6
-00:00:11,715 --> 00:00:13,328
-Share the guide with a friend.
+00:00:10,895 --> 00:00:12,390
+Look aside. Don’t run.
 
 7
-00:00:13,845 --> 00:00:15,368
-“We can take another route.”
+00:00:13,715 --> 00:00:15,328
+Share the guide with a friend.
 
 8
-00:00:16,405 --> 00:00:18,054
-Back home with your own dog?
+00:00:15,845 --> 00:00:17,368
+“We can take another route.”
 
 9
-00:00:19,215 --> 00:00:20,849
-Turn your words into woofs.
+00:00:18,405 --> 00:00:20,054
+Back home with your own dog?
 
 10
-00:00:21,445 --> 00:00:22,510
-“Want a walk?”
+00:00:21,215 --> 00:00:22,849
+Turn your words into woofs.
 
 11
-00:00:22,560 --> 00:00:24,055
-[Four playful synthetic woofs]
+00:00:23,445 --> 00:00:24,510
+“Want a walk?”
 
 12
-00:00:24,125 --> 00:00:25,955
-Listen adds a made-up reply.
+00:00:24,560 --> 00:00:26,055
+[Four playful synthetic woofs]
 
 13
-00:00:26,005 --> 00:00:27,930
-“I was ready three naps ago.”
+00:00:26,125 --> 00:00:27,955
+Listen adds a made-up reply.
 
 14
-00:00:28,745 --> 00:00:30,963
-Dog Pass. Share the free guide.
+00:00:28,005 --> 00:00:29,930
+“I was ready three naps ago.”
+
+15
+00:00:30,325 --> 00:00:33,307
+Dog Pass. Share the free guide with a friend.
