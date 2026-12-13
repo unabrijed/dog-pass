@@ -1,12 +1,14 @@
 # Dog Pass launch film
 
-**On your street, at home** follows a walker who pauses at a street corner. Dog Pass opens its silent guide. A friend shares the guide with a message offering another route. Back home, the walker tries a playful example with their own dog.
+**“Ever taken the long way home… because of a dog?”**
+
+*On your street, at home* follows a walker who sees a dog ahead and pauses. Dog Pass opens its silent guide. When the walker shares the guide, a friend offers to take another route. Back home, the walker tries a playful example with their own dog.
 
 | Cut | Video | Cover |
 | --- | --- | --- |
-| 32 seconds · widescreen · 1920 × 1080 | [Watch the launch film](output/Dog-Pass-widescreen.mp4) | [JPG](output/Dog-Pass-widescreen.jpg) |
-| 32 seconds · vertical · 1080 × 1920 | [Watch the phone cut](output/Dog-Pass-vertical.mp4) | [JPG](output/Dog-Pass-vertical.jpg) |
-| 20 seconds · vertical · 1080 × 1920 | [Share the silent guide](output/Dog-Pass-guide.mp4) | [JPG](output/Dog-Pass-guide.jpg) |
+| 35 seconds · widescreen · 1920 × 1080 | [Watch the launch film](output/Dog-Pass-widescreen.mp4) | [JPG](output/Dog-Pass-widescreen.jpg) |
+| 35 seconds · vertical · 1080 × 1920 | [Watch the phone cut](output/Dog-Pass-vertical.mp4) | [JPG](output/Dog-Pass-vertical.jpg) |
+| 23 seconds · vertical · 1080 × 1920 | [Share the silent guide](output/Dog-Pass-guide.mp4) | [JPG](output/Dog-Pass-guide.jpg) |
 
 The [English captions](output/Dog-Pass.en.srt) fit both narrated videos. The guide cut contains only the street sequence and the end card. It has no audio track. All three files use H.264 at 60 fps, and the narrated versions include 48 kHz stereo AAC. The widescreen QR code opens [Dog Pass](https://dog-pass.vercel.app/). The illustrated [reading guide](https://dog-pass.vercel.app/guide/) is the link shown in the example conversation.
 
@@ -28,9 +30,9 @@ npm run render
 npm run verify
 ```
 
-`npm run render` writes the two high-quality masters to `output/masters/` and creates the three smaller two-pass exports and captions in `output/`. The guide cut uses frames 0–959 and 1680–1919 of the vertical master. The masters and temporary assets are ignored by Git. The whole `launch/` project is excluded from web deployment.
+`npm run render` writes the two high-quality masters to `output/masters/` and creates the three smaller two-pass exports and captions in `output/`. The guide cut uses frames 0–1079 and 1800–2099 of the vertical master. The masters and temporary assets are ignored by Git. The whole `launch/` project is excluded from web deployment.
 
-`npm run verify` checks file size, frame count, timing, audio, captions and fast-start metadata. It decodes every frame, checks the silent excerpt against the vertical film and extracts upload covers from the actual MP4s.
+`npm run verify` checks file size, frame count, timing, audio, captions and fast-start metadata. It compares the closing syllables of the opening question, mic line and final invitation to the original voice takes, then checks that the music fades. It decodes every frame, checks the silent excerpt against the vertical film and extracts upload covers from the actual MP4s.
 
 ## Edit and preview
 
@@ -42,7 +44,7 @@ npm run verify
 | Source | Contents |
 | --- | --- |
 | `src/index.html` and `src/film.css` | Text, hierarchy and the two layouts |
-| `src/scenery.mjs` | Original, frame-addressable street and living room pixel scenes |
+| `src/scenery.mjs` | The tracking shot, street corner and living room in original pixel art |
 | `src/film.mjs` and `src/motion.mjs` | GSAP timeline, camera positions, device timing and sprite animation |
 | `src/device.mjs` | Three.js geometry, lit keys, LCD textures and mode selector |
 | `src/mock-device.jsx` and `src/prepare.mjs` | Reproducible React views, display geometry, brand marks and links |
@@ -50,7 +52,7 @@ npm run verify
 
 ## Sources and sound
 
-The street sequence uses [the app’s guide copy](../src/content.ts) and [illustrations](../src/ui/GestureGuide.tsx). The score and narrator belong to the film. Guide mode stays silent. The friend’s note is an illustrative personal message beside the app’s actual link preview.
+The street sequence uses [the app’s guide copy](../src/content.ts) and [illustrations](../src/ui/GestureGuide.tsx). The footsteps, score and narrator belong to the film. Guide mode stays silent. The friend’s note is an illustrative personal message beside the app’s actual link preview.
 
 The [pixel dog](../src/ui/dogArt.ts) wakes at home. The demo uses the [Walk preset](../src/audio/Synth.ts) and the [analyzer](../src/audio/AudioAnalyzer.ts) with the same example as [the app](../src/useDevice.ts). The measured events and fictional caption appear separately. The film contains no personal recordings or live sessions.
 
