@@ -12,7 +12,7 @@ const [job,format=job==='preview'?'landscape':'both',arg]=process.argv.slice(2)
 const formats=format==='both'?['landscape','portrait']:[format]
 if(!formats.every(view=>['landscape','portrait'].includes(view)))throw Error('Use landscape, portrait or both')
 if(!['frames','check','preview','render','proof','snapshot'].includes(job))throw Error('Missing launch command')
-const standardTimes=[0,1.45,2.76,4.12,6.32,7.57,9.59,11.89,12.84,14.48,16.35,17.79,18.94,20.48,21.56,22.91,24.15,25.19,25.9,26.92,30.22]
+const standardTimes=[0,.55,1.25,1.93,2,2.8,4.7,6.12,7.6,7.91,8.57,9.65,11.6,13.88,16.52,19.85,22.42,24.96,28.94,31.52,34.68]
 if(job==='render')await mkdir('output/masters',{recursive:true})
 const cli=resolve('node_modules/hyperframes/bin/hyperframes.mjs')
 const env={...process.env,CI:'1',DO_NOT_TRACK:'1',HYPERFRAMES_NO_TELEMETRY:'1'}
@@ -60,8 +60,8 @@ try{
       continue
     }
     let params
-    if(job==='check')params=['check','build/'+view,'--samples','32','--no-cache','--max-issues','50']
-    if(job==='snapshot')params=['snapshot','build/'+view,'--at',arg||'1.28,4.1,7.3,9.5,12.85,14.55,17.65,20.5,22.99,26.8,30.2']
+    if(job==='check')params=['check','build/'+view,'--samples','35','--no-cache','--max-issues','50']
+    if(job==='snapshot')params=['snapshot','build/'+view,'--at',arg||'1.28,3.4,6.1,7.7,9.5,11.5,14.85,16.55,19.65,22.5,24.99,28.8,32.2,34.7']
     if(job==='preview')params=['preview','build/'+view,'--foreground']
     if(job==='proof'||job==='render'){
       const final=job==='render'

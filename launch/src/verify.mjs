@@ -82,7 +82,7 @@ for (const [name,w,h,seconds] of targets) {
   const atom=bytes.indexOf('moov')
   assert(atom>=0&&atom<bytes.indexOf('mdat'),'Move MP4 metadata to the front for streaming')
   assert(bytes.length<10_000_000,'Share export is over 10 MB')
-  ffmpeg('-y','-ss',String(guide?1.47:coverAt),'-i',file,'-frames:v','1','-q:v','2',
+  ffmpeg('-y','-ss',String(guide?9.65:coverAt),'-i',file,'-frames:v','1','-q:v','2',
     '-pix_fmt','yuvj444p','-update','1',base+'.jpg')
   console.log(name,{width:w,height:h,frames:+video.nb_frames,seconds:+video.duration,
     minFrameRange:lowest,...(guide?{worstDifference}:{correlation}),megabytes:Math.round(bytes.length/1e5)/10})
