@@ -12,7 +12,7 @@ const [job,format=job==='preview'?'landscape':'both',arg]=process.argv.slice(2)
 const formats=format==='both'?['landscape','portrait']:[format]
 if(!formats.every(view=>['landscape','portrait'].includes(view)))throw Error('Use landscape, portrait or both')
 if(!['frames','check','preview','render','proof','snapshot'].includes(job))throw Error('Missing launch command')
-const standardTimes=[0,1.15,2.22,3.24,4.8,5.34,6.05,7.43,8.26,9.61,10.8,11.72,12.74,13.98,15.91,17.6,18.61,20.45]
+const standardTimes=[0,1.45,2.76,4.12,6.32,7.57,9.59,11.89,12.84,14.48,16.35,17.79,18.94,20.48,21.56,22.91,24.15,25.19,25.9,26.92,30.22]
 if(job==='render')await mkdir('output/masters',{recursive:true})
 const cli=resolve('node_modules/hyperframes/bin/hyperframes.mjs')
 const env={...process.env,CI:'1',DO_NOT_TRACK:'1',HYPERFRAMES_NO_TELEMETRY:'1'}
@@ -29,7 +29,7 @@ async function snapshots(folder,v,times,browser) {
   await page.goto('https://dog-pass.test/index.html')
   await page.evaluate(()=>window.dogPassReady)
   await mkdir('build/stills/'+folder,{recursive:true})
-  const slots=[],cols=v?6:3,w=v?252:512,h=v?448:288
+  const slots=[],cols=v?7:3,w=v?252:512,h=v?448:288
   for (let i=0;i<times.length;i++){
     const t=times[i]
     await page.evaluate(t=>{
@@ -60,8 +60,8 @@ try{
       continue
     }
     let params
-    if(job==='check')params=['check','build/'+view,'--samples','18','--no-cache','--max-issues','50']
-    if(job==='snapshot')params=['snapshot','build/'+view,'--at',arg||'1.28,3.6,5.99,8.22,9.76,11.85,14.55,17.25,20.9']
+    if(job==='check')params=['check','build/'+view,'--samples','32','--no-cache','--max-issues','50']
+    if(job==='snapshot')params=['snapshot','build/'+view,'--at',arg||'1.28,4.1,7.3,9.5,12.85,14.55,17.65,20.5,22.99,26.8,30.2']
     if(job==='preview')params=['preview','build/'+view,'--foreground']
     if(job==='proof'||job==='render'){
       const final=job==='render'
