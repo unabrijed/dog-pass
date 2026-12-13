@@ -47,6 +47,13 @@
 .scope i:nth-child(2){left:auto;right:1%;transform:rotate(90deg)}
 .scope i:nth-child(3),.scope i:nth-child(4){top:auto;bottom:10%;transform:rotate(-90deg)}
 .scope i:nth-child(4){left:auto;right:1%;transform:rotate(180deg)}
+.ready .scope{margin:.65cqh 0 .35cqh}
+.signal{position:absolute;width:18%;left:3%;stroke:currentColor;stroke-width:2.5;opacity:.74;pointer-events:none}
+.signal:last-child{left:auto;right:3%}
+.ready strong{font-size:min(7cqw,3.6cqh)}
+.ready p{font:600 min(4.05cqw,2.05cqh)/1.2 'Space Grotesk Variable',sans-serif;margin:.38cqh 0 .45cqh}
+.ready .lcd-actions button{height:clamp(36px,4.95cqh,44px)}
+.no-mic{font:500 min(2.8cqw,1.4cqh)/1 var(--mono);text-transform:uppercase;border:1px solid;padding:.23em .34em;letter-spacing:.01em}
 .mascot{height:100%;min-height:0;aspect-ratio:4/3;max-width:100%;transition:transform .18s var(--ease)}
 .dog{height:100%;width:auto;max-width:100%;image-rendering:pixelated;object-fit:contain;filter:drop-shadow(1px 1px 0 #2835221c)}
 .mascot:active{transform:translateY(2px)}
@@ -66,6 +73,7 @@
 }
 .lcd-actions svg{width:.85em;height:.85em;stroke-width:2.5}
 .lcd-actions .primary,.lcd-actions button:active{background:var(--lcdink);color:var(--lcd);border-color:var(--lcdink)}
+.lcd-actions .primary:focus-visible{outline-color:var(--lcd);outline-offset:-4px}
 .lcd-actions.minor button{border-color:transparent}
 .preview{padding-top:.5cqh}
 .sample,.observations{display:flex;align-items:center;text-align:left;gap:2.5cqw;width:100%;min-height:0;flex:1}

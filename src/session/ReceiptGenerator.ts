@@ -8,7 +8,7 @@ const stamp=(s:Session)=>stamps[serial(s)%stamps.length]
 const date=(s:Session)=>new Date(s.started).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 export function textReceipt(s:Session){
   return ['DOG PASS / DEPARTMENT OF CANINE AFFAIRS','Session #'+s.id,date(s),
-    clock(s.seconds)+' · '+s.interactions+' interactions · '+s.events+' sound events',
+    clock(s.seconds)+' · '+s.interactions+(s.interactions===1?' interaction':' interactions')+' · '+s.events+(s.events===1?' sound event':' sound events'),
     s.demo?'Includes simulated demo data':'',s.quote?'Dog POV (fiction) “'+s.quote+'”':'No quote selected',stamp(s),'DP-01 · Communicate and win.'].filter(Boolean).join('\n')
 }
 export function print(canvas:HTMLCanvasElement,s:Session){

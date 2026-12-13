@@ -85,37 +85,75 @@ function terminalText(d:Controls){
     case 'requesting':return 'Waiting for microphone…'
     case 'recording':return 'Recording your cue…'
     case 'listening':return 'Listening…'
-    case 'analysing':return 'Examining evidence…'
-    case 'playing':return d.playingOriginal?'Your recording':'Simulated voice'
+    case 'analysing':return d.demoOrigin?'Measuring a sample bark…':'Examining evidence…'
+    case 'playing':return d.playingOriginal?'Your recording':d.demoOrigin?'Demo · Simulated woof':'Simulated woof'
     default:
       if(d.reaction)return 'Biscuit requested.'
-      if(d.sleeping)return 'Off duty.'
-      if(d.mode==='Listen')return 'Awaiting a sound.'
+      if(d.mode==='Listen')return 'Get a made-up dog reply'
       if(d.preset==='Custom')return 'Record a familiar phrase.'
-      return 'Awaiting statement.'
+      return 'Turn your voice into woofs'
   }
+}
+function Ready({d}:{d:Controls}){
+  const listen=d.mode==='Listen'
+  return <div className="transmission ready">
+    <div className="scope">
+      <i/><i/><i/><i/>
+      <svg className="signal" viewBox="0 0 60 24" aria-hidden="true">
+        <path d="M1 11v2m4-3v4m4-5v6m4-9v12m4-8v4m4-6v8m4-14v20m4-15v10m4-12v14m4-10v6m4-5v4m4-7v10m4-7v4m4-3v2m4-2v2"/>
+      </svg>
+      <Dog d={d}/>
+      <svg className="signal" viewBox="0 0 60 24" aria-hidden="true">
+        <path d="M1 11v2m4-2v2m4-3v4m4-7v10m4-7v4m4-6v8m4-13v18m4-12v6m4-14v22m4-18v14m4-10v6m4-8v10m4-7v4m4-3v2m4-2v2"/>
+      </svg>
+    </div>
+    <strong>{terminalText(d)}</strong>
+    <p>{listen?'Hold the orange mic to record a bark.':d.preset==='Custom'?'Hold the orange mic while you speak.':'Hold the orange mic, say hi, then let go.'}</p>
+    <div className="lcd-actions">
+      <button className="primary" onClick={listen?d.demonstrate:d.startDemo}>Try demo <span className="no-mic">No mic</span></button>
+      <button onClick={()=>d.open('help')}><Icon name="info"/>How it works</button>
+    </div>
+  </div>
 }
 function Result({d}:{d:Controls}){
   const {analysis,match,quote}=d.result!
+  const sample=match.status==='demo'
+  const walkthrough=d.demoOrigin==='Talk'
   return <div className="result">
     <div className="observations"><Dog d={d}/><div>
-      <small>{match.status==='demo'?'DEMO · SIMULATED':'OBSERVATIONS'}</small>
+      <small>{walkthrough?'DEMO 2/2 · LISTEN':sample?'DEMO · SIMULATED':'OBSERVATIONS'}</small>
       <strong>{observation(analysis)}</strong>
-      <span>{match.label?'Possible '+match.label:analysis.silent?'Below threshold':'Unable to identify sound'}</span>
+      <span>{sample?'From a simulated bark':match.label?'Possible '+match.label:analysis.silent?'Below threshold':'Unable to identify sound'}</span>
     </div></div>
     <div className="pov"><small>DOG POV · FICTION</small>
       <strong>“{quote}”</strong>
       <button onClick={d.star} aria-label="Favourite quote" aria-pressed={d.session.quote===quote}><Icon name="star"/></button>
     </div>
     <div className="lcd-actions">
-      <button onClick={()=>d.open('details')}><Icon name="list"/>Details</button>
-      <button onClick={d.reset}>Done<Icon name="right"/></button>
+      {walkthrough?<><button onClick={d.end}><Icon name="receipt"/>Print receipt</button>
+        <button className="primary" autoFocus onClick={()=>d.selectMode('Talk')}>Your turn<Icon name="right"/></button></>:
+        <><button onClick={()=>d.open('details')}><Icon name="list"/>Details</button>
+          <button onClick={d.reset}>Done<Icon name="right"/></button></>}
     </div>
   </div>
 }
 function Preview({d}:{d:Controls}){
   const {original,saved,heard}=d.preview!
   const mem=d.saved.includes(d.preset)
+  const play=<button autoFocus={!!d.demoOrigin&&!heard} className={d.demoOrigin&&heard?'':'primary'} onClick={()=>d.play(false)}><Icon name={heard?'repeat':'play'}/>{heard?'Repeat':'Play'} woof</button>
+  if(d.demoOrigin)return <div className="preview">
+    <div className="sample"><Dog d={d}/><div>
+      <small>DEMO 1/2 · NO MIC</small>
+      <strong>You say “Hello”</strong>
+      <span>{heard?'Now try a sample reply.':'Hear a simulated woof.'}</span>
+    </div></div>
+    <Wave d={d}/>
+    <div className="lcd-actions">
+      {play}
+      <button autoFocus={heard} className={heard?'primary':''} onClick={d.demonstrate}>See reply<Icon name="forward"/></button>
+    </div>
+    <div className="lcd-actions minor"><button onClick={d.reset}><Icon name="cross"/>Exit demo</button></div>
+  </div>
   return <div className="preview">
     <div className="sample"><Dog d={d}/><div>
       <small>{original?(saved?'SAVED CUE':'YOUR CUE'):'SIMULATED'}</small>
@@ -125,7 +163,7 @@ function Preview({d}:{d:Controls}){
     <Wave d={d}/>
     <div className="lcd-actions">
       {original&&<button onClick={()=>d.play(true)}><Icon name="play"/>Original</button>}
-      <button className="primary" onClick={()=>d.play(false)}><Icon name={heard?'repeat':'play'}/>{heard?'Repeat':'Play'} sim</button>
+      {play}
     </div>
     <div className="lcd-actions minor">
       {original&&!saved?<button onClick={d.saveCue}><Icon name="save"/>{mem?'Replace':'Save'} cue</button>:<button onClick={d.reset}><Icon name="cross"/>Clear</button>}
@@ -137,13 +175,14 @@ function Screen({d}:{d:Controls}){
   if(d.issue)return <div className="error">
     <Dog d={d}/><p role="alert">{d.issue.message}</p>
     <div className="lcd-actions">
-      {d.issue.demo&&<button onClick={d.demonstrate}>Try demo</button>}
+      {d.issue.demo&&<button onClick={d.mode==='Listen'?d.demonstrate:d.startDemo}>Try demo</button>}
       <button onClick={d.reset}>Dismiss</button>
     </div>
   </div>
   if(d.mode==='Guide'&&d.phase!=='ending')return <GestureGuide index={d.guide} move={d.move}/>
   if(d.phase==='result'&&d.result)return <Result d={d}/>
   if(d.phase==='preview'&&d.preview)return <Preview d={d}/>
+  if(d.phase==='ready')return <Ready d={d}/>
   const capture=d.phase==='recording'||d.phase==='listening'
   const playable=d.phase==='playing'
   return <div className={'transmission '+(d.busy||playable||d.mode==='Listen'?'compact':'')}>
@@ -151,9 +190,8 @@ function Screen({d}:{d:Controls}){
     <strong>{terminalText(d)}</strong>
     <Wave d={d}/>
     {capture&&<div className="limit"><span className="timebar"><i style={{transform:'scaleX('+Math.min(1,d.elapsed/d.recordingLimit)+')'}}/></span>{d.elapsed.toFixed(1)} / {d.recordingLimit}s · Release to finish</div>}
-    {playable&&<div className="lcd-actions"><button className="primary" onClick={d.stop}><Icon name="stop"/>Stop playback</button></div>}
+    {playable&&<div className="lcd-actions"><button autoFocus={!!d.demoOrigin} className="primary" onClick={d.stop}><Icon name="stop"/>Stop playback</button></div>}
     {['requesting','analysing'].includes(d.phase)&&<div className="lcd-actions"><button onClick={d.reset}>Cancel</button></div>}
-    {d.mode==='Listen'&&d.phase==='ready'&&<div className="lcd-actions"><button onClick={d.demonstrate}>Try simulated demo</button></div>}
   </div>
 }
 
@@ -173,6 +211,6 @@ export function LCDDisplay({d}:{d:Controls}){
         <div className="terminal" key={mode+phase+d.preset}><Screen d={d}/></div>
       </>}
     </div>
-    <span role="status" className="sr">{mode} {label}. {phase==='result'&&d.result?observation(d.result.analysis)+'. Fictional dog POV. '+d.result.quote:''}</span>
+    <span role="status" className="sr">{mode} {label}. {d.demoOrigin?'Demo. No microphone used. ':''}{phase==='result'&&d.result?observation(d.result.analysis)+'. Fictional dog POV. '+d.result.quote:''}</span>
   </section>
 }

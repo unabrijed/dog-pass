@@ -7,7 +7,7 @@ export type Device = {mode:Mode; preset:Preset; phase:Phase}
 export type Event =
   | {type:'mode'; mode:Mode}
   | {type:'select'; preset:Preset}
-  | {type:'power'|'wake'|'request'|'capture'|'release'|'preview'|'play'|'stop'|'result'|'reset'|'end'|'new'}
+  | {type:'power'|'wake'|'request'|'capture'|'release'|'sample'|'preview'|'play'|'stop'|'result'|'reset'|'end'|'new'}
 export const initial:Device = {mode:'Talk',preset:'Hello',phase:'ready'}
 
 export function transition(state:Device, action:Event):Device {
@@ -26,6 +26,7 @@ export function transition(state:Device, action:Event):Device {
     case 'request': if(['ready','preview','result','boot'].includes(phase)) return set('requesting'); break
     case 'capture': if(phase==='requesting') return set(mode==='Talk'?'recording':'listening'); break
     case 'release': if(phase==='listening'||phase==='recording') return set('analysing'); break
+    case 'sample': if(mode==='Listen'&&phase==='ready')return set('analysing'); break
     case 'result': if(mode==='Listen'&&phase==='analysing') return set('result'); break
     case 'preview': if(mode==='Talk'&&['analysing','ready','boot'].includes(phase)) return set('preview'); break
     case 'play': if(mode==='Talk'&&phase==='preview') return set('playing'); break

@@ -13,11 +13,21 @@ function ModeSelector({d}:{d:Controls}){
     </button>)}
   </div>
 }
+type Key=[IconName,string,()=>void]
+function demoControl(d:Controls):Key|undefined{
+  const origin=d.demoOrigin
+  if(!origin)return
+  if(d.phase==='result')return ['forward','Finish demo',()=>d.selectMode(origin)]
+  if(d.phase==='preview')return d.preview?.heard
+    ?['forward','Show reply',d.demonstrate]
+    :['play','Play greeting',()=>d.play(false)]
+}
 function PushToTalk({d}:{d:Controls}){
   const down=useRef<number|string|null>(null)
   const active=['recording','listening','requesting'].includes(d.phase)
   const play=d.phase==='playing',guide=d.mode==='Guide'
-  const label=guide?'Next step':play?'Stop sound':d.phase==='analysing'?'Cancel':active?'Release':d.mode==='Talk'?'Hold to talk':'Hold to listen'
+  const demo=demoControl(d)
+  const label=demo?.[1]??(guide?'Next step':play?'Stop sound':d.phase==='analysing'?'Cancel':active?'Release':d.mode==='Talk'?'Hold to talk':'Hold to listen')
   function press(id:number|string){
     if(down.current!==null)return
     if(d.phase==='analysing'){d.reset();return}
@@ -33,7 +43,9 @@ function PushToTalk({d}:{d:Controls}){
   return <div className="ptt-column">
     <strong className="hold">{label}</strong>
     <div className={'dial '+(active?'capturing':'')}>
-      <button className="ptt" aria-label={label} aria-pressed={active} disabled={!guide&&!play&&!d.separated}
+      {demo?<button key="demo" className="ptt" aria-label={label} onClick={demo[2]}>
+        <Icon name={demo[0]}/>
+      </button>:<button key="mic" className="ptt" aria-label={label} aria-pressed={active} disabled={!guide&&!play&&!d.separated}
         onContextMenu={e=>e.preventDefault()}
         onPointerDown={e=>{
           if(!e.isPrimary||e.button!==0)return
@@ -47,16 +59,15 @@ function PushToTalk({d}:{d:Controls}){
         onKeyUp={e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();release(e.key)}}}
         onBlur={()=>{if(typeof down.current==='string')release(down.current,true)}}>
         <Icon name={guide?'forward':play||active||d.phase==='analysing'?'stop':'mic'}/>
-      </button>
+      </button>}
     </div>
-    <button className="simulation" onClick={()=>d.open('info')}>{guide?'Silent guide':d.mode==='Listen'?'On-device audio':'Playful simulation'}</button>
+    <button className="simulation" onClick={()=>d.open('info')}>{guide?'Silent guide':d.demoOrigin?'Demo · No mic':d.mode==='Listen'?'On-device audio':'Playful simulation'}</button>
   </div>
   function pressAccessible(){
     if(d.phase==='analysing'||d.phase==='requesting')d.reset()
     else void d.start()
   }
 }
-type Key=[IconName,string,()=>void]
 function PresetControls({d,side}:{d:Controls;side:number}){
   const {mode}=d
   const keys:Key[]=mode==='Guide'?[

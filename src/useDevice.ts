@@ -10,10 +10,11 @@ import {respond} from './ResponseLibrary'
 import {cards} from './ui/GestureGuide'
 import {fresh,cues,store,preference,defaults,historyDB,type Settings,type Session} from './session/SessionManager'
 
-export type Panel='settings'|'history'|'info'|'receipt'|'details'|null
+export type Panel='settings'|'history'|'help'|'info'|'receipt'|'details'|null
 type Preview={original?:Clip; output?:Clip; saved?:boolean; heard?:boolean; analysis?:Analysis}
 type Result={analysis:Analysis; match:Match; quote:string}
 type Issue={message:string; demo?:boolean}
+type Example={origin:'Talk'|'Listen'; session:Session}
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const motion=()=>reduced.matches
@@ -36,7 +37,9 @@ export function useDevice(){
   const [sleeping,sleep]=useState(false)
   const [waking,wake]=useState(false)
   const [playingOriginal,setPlayingOriginal]=useState(false)
-  const [session,setSession]=useState(fresh)
+  const [live,setLive]=useState(fresh)
+  const [example,setExample]=useState<Example>()
+  const session=example?.session??live
   const [receipt,setReceipt]=useState<Session>()
   const [archived,setArchived]=useState(false)
   const [seconds,setSeconds]=useState(0)
@@ -56,6 +59,11 @@ export function useDevice(){
   const busy=phase==='requesting'||phase==='recording'||phase==='listening'||phase==='analysing'
   const locked=phase==='off'||phase==='ending'
   const tick=()=>Math.max(0,Math.floor((performance.now()-began.current)/1000))
+  const demoSeconds=()=>Math.max(0,Math.floor((Date.now()-session.started)/1000))
+  function updateSession(change:(s:Session)=>Session,isDemo=!!example){
+    if(isDemo)setExample(e=>e&&{...e,session:change(e.session)})
+    else setLive(change)
+  }
   function send(event:Event){
     state.current=transition(state.current,event)
     setDevice(state.current)
@@ -105,11 +113,15 @@ export function useDevice(){
   }
   function reset(){
     cancel()
-    setPreview(undefined);setResult(undefined);setIssue(undefined)
+    setExample(undefined);setPreview(undefined);setResult(undefined);setIssue(undefined)
     send({type:'reset'})
     activity()
   }
   function selectMode(next:Mode){
+    setExample(undefined)
+    switchMode(next)
+  }
+  function switchMode(next:Mode){
     cancel();setPreview(undefined);setResult(undefined);setIssue(undefined);notify('')
     setGuide(0)
     send({type:'mode',mode:next})
@@ -119,7 +131,7 @@ export function useDevice(){
   function move(n:number){setGuide(i=>(i+n+cards.length)%cards.length)}
   function power(){
     const off=phase==='off'
-    cancel(); setPanel(null);setPreview(undefined);setResult(undefined);setIssue(undefined);notify('')
+    cancel(); setPanel(null);setExample(undefined);setPreview(undefined);setResult(undefined);setIssue(undefined);notify('')
     if(off){
       began.current+=performance.now()-paused.current
       wake(true)
@@ -197,8 +209,8 @@ export function useDevice(){
     try{
       await speaker.play(clip,()=>{
         if(signal.aborted)return
-        setSession(s=>({...s,interactions:s.interactions+1}))
-        setPreview(p=>({...p,heard:true}))
+        updateSession(s=>({...s,interactions:s.interactions+1}))
+        if(!original)setPreview(p=>({...p,heard:true}))
         send({type:'stop'});separation()
       })
     }catch(e){if(!signal.aborted){stop();notify(permissionMessage(e))}}
@@ -220,21 +232,33 @@ export function useDevice(){
     }else{
       const quote=respond(analysis)
       setResult({analysis,match,quote})
-      setSession(s=>({...s,interactions:s.interactions+1,events:s.events+analysis.pulses.length,quote:s.quote||quote,demo:s.demo||isDemo}))
+      updateSession(s=>({...s,interactions:s.interactions+1,events:s.events+analysis.pulses.length,quote:s.quote||quote}),isDemo)
       send({type:'result'})
     }
+  }
+  function startDemo(){
+    if(mode==='Guide'||locked)return
+    setPanel(null)
+    switchMode('Talk')
+    // Use the built-in greeting even if the user has saved a personal Hello cue.
+    setExample({origin:'Talk',session:{...fresh(),demo:true}})
+    send({type:'select',preset:'Hello'})
+    setPreview({output:simulate('Hello')})
+    send({type:'preview'})
   }
   function demonstrate(){
     if(mode==='Guide'||locked)return
     setPanel(null)
-    selectMode('Listen')
-    send({type:'request'});send({type:'capture'});send({type:'release'})
+    switchMode('Listen')
+    if(!example)setExample({origin:'Listen',session:{...fresh(),demo:true}})
+    send({type:'sample'})
     void process(demo(counter.current++),generation.current.signal,true)
   }
   async function start(){
     const current=state.current
     if(current.phase==='playing'){stop();return}
     if(current.mode==='Guide'){move(1);return}
+    if(example)return
     if(current.phase==='listening'||current.phase==='recording'){void finish();return}
     if(!['ready','result','preview','boot'].includes(current.phase))return
     if(performance.now()-speaker.lastOutput<550){notify('Let the speaker settle. Try again.');return}
@@ -254,7 +278,7 @@ export function useDevice(){
   }
   async function finish(){
     const p=state.current.phase
-    if(p==='requesting'){fail('Hold the button until recording starts.',true);return}
+    if(p==='requesting'){fail('Allow mic access if asked, then hold the orange mic to record.',true);return}
     if(!recorder.current||!(p==='recording'||p==='listening'))return
     send({type:'release'})
     const signal=generation.current.signal
@@ -268,13 +292,13 @@ export function useDevice(){
     }catch(e){if(!signal.aborted)fail(permissionMessage(e),true)}
   }
   function star(){
-    if(result)setSession(s=>({...s,quote:s.quote===result.quote?'':result.quote}))
+    if(result)updateSession(s=>({...s,quote:s.quote===result.quote?'':result.quote}))
   }
   async function end(){
     if(state.current.phase==='ending')return
     cancel();setPreview(undefined);setIssue(undefined);notify('');setResult(undefined)
-    const item={...session,seconds:tick()}
-    setSeconds(item.seconds)
+    const item={...session,seconds:example?demoSeconds():tick()}
+    if(!example)setSeconds(item.seconds)
     setReceipt(item);setArchived(false)
     send({type:'end'})
     feedback()
@@ -288,8 +312,10 @@ export function useDevice(){
   function close(){
     if(panel==='receipt'){
       if(archived){setPanel('history');return}
-      setSession(fresh());setSeconds(0);began.current=performance.now()
+      if(example)setExample(undefined)
+      else {setLive(fresh());setSeconds(0);began.current=performance.now()}
       send({type:'new'})
+      if(example?.origin==='Listen')send({type:'mode',mode:'Listen'})
       setGuide(0);wake(true);setIssue(undefined)
     }
     setPanel(null);activity()
@@ -337,9 +363,10 @@ export function useDevice(){
     return()=>clearInterval(timer)
   },[phase])
 
+  const displayTime=phase==='ending'&&receipt?receipt.seconds:example?demoSeconds():seconds
   return {device,phase,mode,preset,settings,guide,move,notice,issue,notify,level,recorder,archived,
     saved,saveCue,removeCue,preview,playingOriginal,result,star,busy,locked,elapsed,recordingLimit,separated,
-    reaction,sleeping,waking,reduce,activity,react,changeSettings,session,seconds,panel,receipt,
-    open,close,end,view,reset,start,finish,interrupt,stop,play,power,select,selectMode,demonstrate}
+    reaction,sleeping,waking,reduce,activity,react,changeSettings,session,seconds:displayTime,panel,receipt,
+    demoOrigin:example?.origin,startDemo,open,close,end,view,reset,start,finish,interrupt,stop,play,power,select,selectMode,demonstrate}
 }
 export type Controls=ReturnType<typeof useDevice>

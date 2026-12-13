@@ -64,7 +64,7 @@ export function Receipt({d}:{d:Controls}){
         <button onClick={clipboard}><Icon name="copy"/>Copy text</button>
       </div>
       <div className="row">
-        <button className="dark" onClick={d.close}>{d.archived?'Back to history':'Start another session'}</button>
+        <button className="dark" onClick={d.close}>{d.archived?'Back to history':d.demoOrigin?'Finish demo':'Start another session'}</button>
         <button className="delete" aria-label="Delete session" onClick={()=>setConfirm(true)}><Icon name="trash"/></button>
       </div>
     </>}
