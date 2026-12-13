@@ -1,0 +1,5 @@
+build/
+output/*
+!output/Dog-Pass-*.mp4
+!output/Dog-Pass-*.jpg
+.hyperframes/

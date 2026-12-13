@@ -7,3 +7,6 @@ playwright-report
 test-results
 *.log
 .DS_Store
+
+# Standalone HyperFrames project and renders
+launch
