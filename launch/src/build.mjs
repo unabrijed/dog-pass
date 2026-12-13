@@ -2,17 +2,17 @@ import {build} from 'esbuild'
 import {mkdir,readFile,readdir,writeFile,copyFile,link,unlink} from 'node:fs/promises'
 import sharp from 'sharp'
 import {soundtrack} from './sound.mjs'
-import {length,rate} from './motion.mjs'
+import {length,rate,walkIn} from './motion.mjs'
 import {lines} from './lines.mjs'
 
 const read=path=>readFile(path,'utf8')
 const info=JSON.parse(await read('build/art.json'))
 const template=await read('src/index.html'),fonts=await read('build/fonts.css'),css=await read('src/film.css')
 const text=template.replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')
-for(const copy of [info.streetTitle,info.reply]){
+for(const copy of [lines[0][2],lines[1][2],info.reply]){
   if(!text.includes(copy))throw Error('Refresh the film typography for '+copy)
 }
-for(const copy of [info.streetTitle,info.question,info.reply]){
+for(const copy of [info.question,info.reply]){
   if(!lines.some(([, ,caption])=>caption.includes(copy)))throw Error('Refresh narration for '+copy)
 }
 await soundtrack()
@@ -41,6 +41,7 @@ for(const [format,width,height] of [['landscape',1920,1080],['portrait',1080,192
     try{await link('build/assets/'+file,dest)}catch{await copyFile('build/assets/'+file,dest)}
   }
   const data={...info,format,width,height,resources,css,fonts,cellsX:width/6,cellsY:height/6,duration:length,rate,
+    walkIn,walkW:width>height?196:116,walkH:width>height?110:206,
     sharedUrl:info.guideLink.replace('https://','')}
   const replace=text=>text.replace(/\{\{(\w+)\}\}/g,(_,key)=>data[key]??'')
   await writeFile(dir+'/index.html',replace(replace(template)))
