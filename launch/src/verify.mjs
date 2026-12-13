@@ -1,13 +1,15 @@
-// Check the encoded files as a viewer would receive them. No browser needed.
+// Inspect the files as a viewer would receive them. No browser is needed.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {existsSync,readFileSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {length,rate} from './motion.mjs'
+import {length,rate,coverAt,guideCut} from './motion.mjs'
+import {lines} from './lines.mjs'
 
 process.chdir(resolve(dirname(fileURLToPath(import.meta.url)),'..'))
 const ffmpeg=(...args)=>execFileSync('ffmpeg',['-v','error','-xerror',...args],{maxBuffer:24*1024*1024})
+const probe=(file,...args)=>JSON.parse(execFileSync('ffprobe',['-v','error',...args,'-of','json',file]))
 const pcm=file=>{
   const buffer=ffmpeg('-i',file,'-vn','-ar','16000','-ac','1','-f','f32le','pipe:1')
   return new Float32Array(buffer.buffer,buffer.byteOffset,buffer.byteLength/4)
@@ -21,46 +23,85 @@ const similarity=(a,b)=>{
   }
   return dot/Math.sqrt(aa*bb)
 }
-let reference=existsSync('build/assets/score.wav')?pcm('build/assets/score.wav'):null
-const targets=[['widescreen',1920,1080],['vertical',1080,1920]]
+const frames=(file,portrait=true)=>ffmpeg('-i',file,'-an','-vf',
+  'scale='+(portrait?'36:64':'64:36')+',format=gray','-fps_mode','passthrough','-f','rawvideo','pipe:1')
+const pixels=64*36
+const excerpt=length-guideCut.last+guideCut.first
+const targets=[['widescreen',1920,1080,length],['vertical',1080,1920,length],['guide',1080,1920,excerpt]]
 const requested=process.argv[2]
-if(requested)assert(targets.some(([k])=>requested===k),'Choose widescreen or vertical')
-for (const [name,w,h] of targets) {
+if(requested)assert(targets.some(([k])=>requested===k),'Choose widescreen, vertical or guide')
+let reference=existsSync('build/assets/score.wav')?pcm('build/assets/score.wav'):null
+let portraitFrames
+for (const [name,w,h,seconds] of targets) {
   if(requested&&name!==requested)continue
   const base='output/Dog-Pass-'+name
   const file=base+'.mp4'
-  const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file]))
+  const info=probe(file,'-show_streams','-show_format')
   const video=info.streams.find(s=>s.codec_type==='video')
   const audio=info.streams.find(s=>s.codec_type==='audio')
+  const guide=name==='guide'
   assert.deepEqual([video.codec_name,video.width,video.height,video.pix_fmt,video.r_frame_rate,+video.nb_frames],
-    ['h264',w,h,'yuv420p',rate+'/1',length*rate])
-  assert.deepEqual([audio.codec_name,audio.channels,+audio.sample_rate],['aac',2,48000])
-  for (const stream of [video,audio]) {
+    ['h264',w,h,'yuv420p',rate+'/1',seconds*rate])
+  if(guide)assert(!audio,'The street-only cut must contain no audio track')
+  else assert.deepEqual([audio.codec_name,audio.channels,+audio.sample_rate],['aac',2,48000])
+  for(const stream of info.streams){
     assert(Math.abs(+stream.start_time)<.025,'Unexpected stream offset')
-    assert(Math.abs(+stream.duration-length)<.026,'Unexpected stream duration')
+    assert(Math.abs(+stream.duration-seconds)<.026,'Unexpected stream duration')
   }
-  // Decode every frame and reject blank or fully covered shots, including at cuts.
-  const small=ffmpeg('-i',file,'-an','-vf','scale=64:36,format=gray','-fps_mode','passthrough','-f','rawvideo','pipe:1')
-  const pixels=64*36
-  assert.equal(small.length,pixels*length*rate)
-  let lowest=Infinity
-  for(let i=0;i<length*rate;i++){
+  const small=frames(file,w<h)
+  assert.equal(small.length,pixels*seconds*rate)
+  if(name==='vertical')portraitFrames=small
+  if(guide)portraitFrames??=frames('output/Dog-Pass-vertical.mp4')
+  let lowest=Infinity,worstDifference=0
+  for(let i=0;i<seconds*rate;i++){
     const values=small.subarray(i*pixels,(i+1)*pixels)
     const range=Math.max(...values)-Math.min(...values)
     assert(range>30,'Blank frame at '+(i/rate).toFixed(3))
     lowest=Math.min(range,lowest)
+    if(guide){
+      // Compare every street frame and the entire end card to their exact
+      // positions in the vertical film, allowing for separate encodes.
+      const source=i+(i<guideCut.first*rate?0:(guideCut.last-guideCut.first)*rate)
+      let difference=0
+      for(let j=0;j<pixels;j++)difference+=Math.abs(values[j]-portraitFrames[source*pixels+j])
+      worstDifference=Math.max(worstDifference,difference/pixels)
+      assert(difference/pixels<4,'Unexpected frame in the guide at '+(i/rate).toFixed(3))
+    }
   }
-  const encoded=pcm(file)
-  assert(Math.abs(encoded.length-16000*length)<500)
-  assert(encoded.every(Number.isFinite))
-  const correlation=reference?similarity(reference,encoded):null
-  if(correlation!==null)assert(correlation>.97,'Audio does not match the film at time zero, correlation '+correlation)
-  if(!reference)reference=encoded
+  let correlation=null
+  if(!guide){
+    const encoded=pcm(file)
+    assert(Math.abs(encoded.length-16000*seconds)<500)
+    assert(encoded.every(Number.isFinite))
+    if(reference){
+      correlation=similarity(reference,encoded)
+      assert(correlation>.97,'Audio timing mismatch, correlation '+correlation)
+    }else reference=encoded
+  }
   const bytes=readFileSync(file)
   const atom=bytes.indexOf('moov')
   assert(atom>=0&&atom<bytes.indexOf('mdat'),'Move MP4 metadata to the front for streaming')
-  // Use the actual encoded hero shot as the upload cover.
-  ffmpeg('-y','-ss','3.25','-i',file,'-frames:v','1','-q:v','2','-pix_fmt','yuvj444p','-update','1',base+'.jpg')
+  assert(bytes.length<10_000_000,'Share export is over 10 MB')
+  ffmpeg('-y','-ss',String(guide?1.47:coverAt),'-i',file,'-frames:v','1','-q:v','2',
+    '-pix_fmt','yuvj444p','-update','1',base+'.jpg')
   console.log(name,{width:w,height:h,frames:+video.nb_frames,seconds:+video.duration,
-    minFrameRange:lowest,correlation,megabytes:Math.round(bytes.length/1e5)/10})
+    minFrameRange:lowest,...(guide?{worstDifference}:{correlation}),megabytes:Math.round(bytes.length/1e5)/10})
+}
+
+if(requested!=='guide'){
+  const srt='output/Dog-Pass.en.srt'
+  const text=readFileSync(srt,'utf8')
+  const {packets}=probe(srt,'-show_entries','packet=pts_time,duration_time')
+  assert.equal(packets.length,lines.length+1,'Include all narration and the demo sound')
+  let previous=0
+  for(const part of packets){
+    const start=+part.pts_time,end=start+Number(part.duration_time)
+    assert(start>=previous&&end<=length&&end>start,'Caption overlaps or ends outside video')
+    previous=end
+  }
+  for(const [,start,quote] of lines){
+    assert(text.includes(quote),'Missing caption '+quote)
+    assert(packets.some(p=>Math.abs(+p.pts_time-start)<.05),'Caption cue drift at '+start)
+  }
+  console.log(packets.length,'English captions verified.')
 }
