@@ -15,6 +15,10 @@ Use the localhost URL shown by Vite. Microphone access needs a secure context. F
 
 ## Use it
 
+The device opens in Talk. Hold the orange mic, say hi, then let go. Tap **Play woof** to hear a playful version of your voice. **How it works** opens a short guide with shortcuts to each mode.
+
+Choose **Try demo** for a sample greeting and a fictional reply without using your microphone. Tap **See reply** to skip the sound. Choose **Your turn** to return to Talk or **Print receipt** to keep a labelled example. Both this demo and the shorter Listen sample keep their counts, quotes and receipts separate from your own session.
+
 - **Talk** — Select a preset and explicitly play its simulated sound. Hold the centre button, speak, and release to preview your voice and an alternative simulation shaped by its rhythm. Record your own familiar words for Praise, Walk or Custom. Save cue stores a recording on this device. Use Settings to remove it.
 - **Listen** — Hold the centre button to sample up to ten seconds. The display shows live input. Release to see the event count, possible class label and separate fictional line. Use Details to inspect the spectrum, timing and level. Star your preferred quote for the receipt. Demo measures a generated sample without requesting a microphone.
 - **Guide** — Open the silent shortcut or switch modes. Entering Guide stops playback and capture, cancels pending work and mutes all sound. Step through the illustrations or open Topics.

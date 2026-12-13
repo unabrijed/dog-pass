@@ -1,5 +1,5 @@
 {
-  "name":"Dog Pass", "short_name":"Dog Pass", "description":"Communicate and win.",
+  "name":"Dog Pass", "short_name":"Dog Pass", "description":"Turn your voice into playful woofs, give barks a funny caption and explore silent tips for unfamiliar dogs.",
   "start_url":"/", "display":"standalone", "background_color":"#e8e4da", "theme_color":"#e8e4da",
   "icons":[{"src":"/icon-192.png","type":"image/png","sizes":"192x192"},{"src":"/icon-512.png","type":"image/png","sizes":"512x512"},{"src":"/maskable.png","type":"image/png","sizes":"512x512","purpose":"maskable"}]
 }
