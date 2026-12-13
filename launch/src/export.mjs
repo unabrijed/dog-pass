@@ -18,7 +18,7 @@ async function encode(name,output,silent=false) {
       args.push('-vf',`select='lt(n,${guideCut.first*rate})+gte(n,${guideCut.last*rate})',setpts=N/${rate}/TB`)
     }
     args.push('-c:v','libx264','-preset','slow','-threads','5','-profile:v','high','-level:v','4.2',
-      '-pix_fmt','yuv420p','-g',String(2*rate),'-b:v',silent?'2580k':'2220k',
+      '-pix_fmt','yuv420p','-g',String(2*rate),'-b:v',silent?'2580k':'2010k',
       '-maxrate','11000k','-bufsize','16000k','-passlogfile','build/'+filename,'-pass',String(pass))
     if(pass===1)args.push('-an','-f','null','-')
     else {
