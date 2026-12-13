@@ -37,27 +37,59 @@ function pixels(c) {
 
 const ink='#222e32',blue='#345563',peach='#e59d70',paper='#fff0cd',sun='#ff6828'
 
-// A traveller in trainers with an orange backpack. The upper body settles
-// on its planted foot, then the face turns away. The gap never gets smaller.
-function walker(p,x,y,t){
+// A shoe stays fixed on the paving for the first half of each stride.
+// The free foot lifts behind the knee and rolls forward for the next heel strike.
+function stride(p,x,y,phase,near){
+  const {box:b,line:l}=p
+  const swing=Math.max(0,phase*2-1)
+  const reach=phase<.5?10-40*phase:-10*Math.cos(Math.PI*swing)
+  const lift=Math.sin(Math.PI*swing)
+  const hip=x+(near?-3:2),sole=Math.round(hip+reach)
+  const ankle=y-4-Math.round(6*lift*(1.26-swing*.48))
+  const knee=Math.round(.48*hip+.52*sole+lift*6)
+  const mid=y-14-Math.round(lift*3)
+  for(const [col,width] of (near?[[ink,7],[blue,4]]:[[ink,7]])){
+    const r=Math.floor(width/2)
+    l(col,hip-r,y-25-r,knee-r,mid-r,width)
+    l(col,knee-r,mid-r,sole-r,ankle-r,width)
+  }
+  b(ink,sole-3,ankle-1,7,5); b(ink,sole+2,ankle+1,5,3)
+  b(near?paper:'#c6d3bd',sole-2,ankle-1,4,3)
+  b(near?paper:'#bbcbbb',sole-2,ankle+2,8)
+}
+
+// The same traveller in both shots. On the wide shot they stop and turn
+// their face away. From the moment the dog comes into view the gap grows.
+function walker(p,x,y,t,walking=false){
   const {box:b,oval:o,poly:f,line:l}=p
-  const pause=1-smooth(unit(t,0,.48))
+  const phase=(t+.38)%1
+  const pause=walking?0:1-smooth(unit(t,0,.48))
   const step=Math.round(7*pause)
   const lift=Math.round(3*Math.sin(pause*Math.PI))
   x+=step
-  const rise=Math.round(.75*Math.sin(t*3.5)+pause)
-  const look=t>.63?-1:1
+  const rise=walking?Math.round(Math.cos(4*Math.PI*phase)):Math.round(.75*Math.sin(t*3.5)+pause)
+  const look=!walking&&t>.63?-1:1
   o('#947864',x,y+1,15,2)
   o('#584c46',x,y,10,1)
-  // Far trouser leg and shoe
-  f(ink,x-4,y-26,x+6,y-27,x+6+step,y-4-lift,x+1+step,y-3-lift,x-3,y-16)
-  b(ink,x+step,y-5-lift,6,5);b(ink,x+step+2,y-3-lift,8,3)
-  b(paper,x+step+1,y-4-lift,4,2);b('#dae1c8',x+step+2,y-2-lift,7)
-  f(ink,x-6,y-29,x+5,y-29,x+2,y-15,x-4-step,y-3,x-10-step,y-3,x-7,y-16)
-  f(blue,x-5,y-26,x+2,y-26,x,y-15,x-5-step,y-5,x-8-step,y-6,x-6,y-14)
-  b(ink,x-10-step,y-5,6,5);b(ink,x-9-step,y-3,9,3)
-  b(paper,x-9-step,y-5,4,3);b(paper,x-9-step,y-2,8)
-  b('#b2cfbc',x-8-step,y-1,5)
+  if(walking){
+    stride(p,x,y,(phase+.5)%1,false)
+    stride(p,x,y,phase,true)
+    b(ink,x-7,y-28,14,5)
+    b(blue,x-6,y-26,8,3)
+    const swing=Math.round(8*Math.cos(2*Math.PI*phase))
+    l(ink,x+4,y-37,x+swing+6,y-26,4)
+    l('#cd805b',x+5,y-36,x+swing+7,y-26,2)
+  }else{
+    // Far trouser leg and shoe
+    f(ink,x-4,y-26,x+6,y-27,x+6+step,y-4-lift,x+1+step,y-3-lift,x-3,y-16)
+    b(ink,x+step,y-5-lift,6,5);b(ink,x+step+2,y-3-lift,8,3)
+    b(paper,x+step+1,y-4-lift,4,2);b('#dae1c8',x+step+2,y-2-lift,7)
+    f(ink,x-6,y-29,x+5,y-29,x+2,y-15,x-4-step,y-3,x-10-step,y-3,x-7,y-16)
+    f(blue,x-5,y-26,x+2,y-26,x,y-15,x-5-step,y-5,x-8-step,y-6,x-6,y-14)
+    b(ink,x-10-step,y-5,6,5);b(ink,x-9-step,y-3,9,3)
+    b(paper,x-9-step,y-5,4,3);b(paper,x-9-step,y-2,8)
+    b('#b2cfbc',x-8-step,y-1,5)
+  }
   y+=rise
   // Back, shoulder, arm and straps
   o(ink,x-9,y-36,8,11);b(ink,x-17,y-36,11,12)
@@ -70,9 +102,11 @@ function walker(p,x,y,t){
   b('#cbbf98',x-6,y-32,10,6);b('#e4d5aa',x-5,y-34,7,7)
   b(ink,x-1,y-49,6,6);b(peach,x,y-49,4,5)
   l(ink,x-7,y-30,x-5,y-44,2);l(ink,x-5,y-44,x-1,y-46,2)
-  l(ink,x,y-38,x-1,y-24,5);l(peach,x+1,y-36,x,y-23,3)
+  const arm=walking?Math.round(-9*Math.cos(2*Math.PI*phase)):0
+  const handX=x+arm,handY=y-25-Math.round(Math.abs(arm)*.23)
+  l(ink,x,y-38,handX-1,handY+1,5);l(peach,x+1,y-36,handX,handY+2,3)
   b('#fff6d9',x-2,y-41,7,8);b(ink,x-3,y-34,8);b('#b3c6b5',x-3,y-39,2,5)
-  b('#964932',x,y-25,3,2)
+  b('#964932',handX,handY,3,2)
   // Face and dark hair tied up, turned slightly to the side.
   const a=x+(look>0?2:-1)
   o(ink,a,y-54,8,9);o(ink,a-6,y-59,5)
@@ -89,7 +123,7 @@ function walker(p,x,y,t){
   b(ink,a+3,y-55,5,8)
   b(peach,a+1,y-55,6,7)
   b('#f7bb88',a+4,y-55,3,5)
-  b(ink,a+5,y-54,1,2)
+  b(ink,a+5,y-54,1,walking&&t>.88&&t<1?1:2)
   b(peach,a-1,y-53,3,3);b('#9e593b',a,y-52)
   l('#435153',a-4,y-60,a+2,y-61);b('#435153',a-7,y-58,3)
   b(sun,a-6,y-59,1,3)
@@ -120,6 +154,102 @@ function streetDog(p,x,y,t) {
   b(cream,x-18,y-22,8,3);b(cream,x-15,y-19,8)
   b(dark,x-20,y-23,3,2);b(dark,x-13,y-25,3,t>1.7&&t<1.85?1:2)
   b(dark,x-18,y-20,5);b(cream,x-12,y-27,2)
+}
+
+// Track alongside the walker. The closer a layer is, the more it moves.
+// Keep the number of random draws constant as objects leave the viewport.
+function journey(c,t,v){
+  const {width:w,height:h}=c.canvas
+  const p=pixels(c),{box:b,oval:o,poly:f,line:l,random:r}=p
+  const foot=v?157:93,drift=Math.round(34*t),x=(v?28:45)+Math.round(40*t)-drift
+  const leaf=['#244f44','#386d52','#57844e','#87aa55','#c5d679']
+  b('#fae1b0',0,0,w,h)
+  for(let i=0;i<12;i++){
+    const k=i/11,band=(foot-26)/12
+    b('rgb('+Math.round(171+k*72)+','+Math.round(216+11*k)+','+Math.round(204-30*k)+')',0,Math.floor(i*band),w,Math.ceil(band)+1)
+  }
+  const sx=w-(v?16:19)-Math.round(t*1.5),sy=foot-(v?74:48)
+  o('#f9e4ad',sx,sy,14);o('#fff5c5',sx,sy,12)
+  for(const [cx,cy,n] of [[38,foot-50,20],[w-37,sy+7,24],[w-59,v?76:4,24],[w-95,foot-39,27]]){
+    const left=cx-Math.round(2*t)
+    for(let i=0;i<n;i++){
+      const dy=Math.round(4*Math.sin(Math.PI*i/n)*(.86+.25*Math.cos(i*.71)))
+      b('#fff2ce',left+i,cy-dy,1,dy+1)
+    }
+    b(paper,left-4,cy+1,n+10);b(paper,left+3,cy+3,n*.46)
+  }
+  for(let j=0;j<3;j++){
+    const a=w-(v?45:118)+t*5+j*7,y=foot-(v?69:45)-j*4-Math.round(t*1.4)
+    const tip=Math.round(Math.cos(t*8+j))
+    b('#547267',a,y);b('#547267',a-1,y+tip);b('#547267',a+1,y+tip)
+  }
+  for(let layer=0;layer<2;layer++){
+    const col=layer?'#97b3a3':'#b6c8b0'
+    for(let k=0;k<24;k++){
+      const a=k*14-Math.round(t*(layer?12:5))-7
+      const top=foot-(v?38:30)-r(v?18:12)+layer*6
+      b(col,a,top,14,foot-top);b(col,a+1,top-1,9)
+      if(k%4===1){b(col,a+4,top-5,6,4);b(col,a+5,top-6,4)}
+      if(k%5===2){b(col,a+5,top-7,1,7);b(col,a+3,top-6,5)}
+      if(layer)for(let i=0;i<3;i++)for(let j=0;j<3;j++)b('#74988b',a+3+i*4,top+3+j*6,2,3)
+    }
+  }
+  // The same cream boundary wall and clipped garden as the wider street.
+  for(let i=0;i<85;i++){
+    const a=i*4-Math.round(t*23)-6,top=foot-23-r(5)
+    o(leaf[0],a,top,5);o(leaf[1],a+1,top-2,4);o(leaf[3],a+3,top-4,2)
+    for(let j=0;j<4;j++)b(leaf[2+r(3)],a-4+r(8),top-r(5),2)
+  }
+  const wall=Math.round(29*t)
+  b('#b47954',0,foot-22,w,17);b('#fed7a1',0,foot-19,w,12)
+  b('#ffe9ba',0,foot-22,w);b('#e8a472',0,foot-20,w,2)
+  for(let a=4-wall;a<w;a+=24){b('#c68b62',a,foot-21,1,15);b('#ffc08b',a-1,foot-19,1,13)}
+  for(let i=0;i<90;i++)b('#edb786',r(w+65)-wall,foot-17+r(9),r(3)+1)
+  b('#ffdda2',0,foot-6,w,13);b('#f0be89',0,foot+6,w,5)
+  b('#ad7658',0,foot+11,w,5);b('#ac826c',0,foot+16,w,h)
+  b('#d6a574',0,foot+1,w)
+  for(let a=0;a<12;a++){
+    const u=a*26-drift
+    l('#cd976d',u,foot-6,u-4,foot+10);b('#774d40',u-4,foot+11,1,5)
+    b('#f4d29b',u,foot+26,17,2)
+  }
+  for(let i=0;i<180;i++)b('#936952',r(w+72)-drift,foot+17+r(45),2+r(4))
+  for(let i=0;i<66;i++){
+    const a=r(w+74)-drift
+    if(a<32||a>w-31)b('#dfb281',a,foot-5+r(14),r(6)+1,r(2)+1)
+  }
+  // A small hand-painted house and arrow pass behind the traveller.
+  const pole=(v?123:171)-Math.round(27*t),top=foot-(v?51:36)
+  b('#6e5b40',pole,top+3,4,foot-top-9);b('#b18c5b',pole+2,top+3,1,foot-top-10)
+  for(const [color,u] of [['#27443e',0],['#4b7959',2]]){
+    f(color,pole-11+u,top+u,pole+9-u,top+u,pole+16-u,top+7,pole+9-u,top+14-u,pole-11+u,top+14-u)
+  }
+  b('#fff0c3',pole-6,top+6,6,5);b('#4b7959',pole-4,top+8,2,3)
+  l(paper,pole-7,top+6,pole-4,top+3,2);l(paper,pole-4,top+3,pole,top+6,2)
+  l(paper,pole+3,top+7,pole+9,top+7,1);l(paper,pole+7,top+5,pole+9,top+7);l(paper,pole+7,top+9,pole+9,top+7)
+  const trunk=(v?-7:9)-Math.round(30*t)
+  b('#604936',trunk-5,0,11,foot-6);b('#805336',trunk+2,0,4,foot-6)
+  l('#493d31',trunk,foot-38,trunk+(v?11:22),v?70:26,5)
+  l('#493d31',trunk+(v?11:22),v?70:26,trunk+(v?16:28),0,4)
+  l('#805336',trunk+1,foot-37,trunk+(v?12:23),v?70:26,2)
+  for(let i=0;i<85;i++){
+    const a=(v?0:14)+r(v?52:56)-21-Math.round((v?11:16)*t)
+    const y=r(v?26:27)-8-Math.round(.25*a)
+    o(leaf[0],a,y,8,6);o(leaf[1],a+2,y-3,6,5)
+    b(leaf[2+r(2)],a+r(5),y-2,3,2)
+  }
+  for(let i=0;i<11;i++){
+    const a=(i*53+13-Math.round(t*16))%(w+26)
+    const y=(i*29+18+Math.floor(t*9))%(foot-6)
+    if(a<(v?16:42)||y>foot-31)b(leaf[3],a+Math.sin(i+t*3)*3,y,2)
+  }
+  walker(p,x,foot,t,true)
+  // Dark leaves close to camera move fastest and frame the lower edge.
+  for(let i=0;i<70;i++){
+    const a=i*5-Math.round(t*48),y=h-r(10)+Math.min(14,Math.min(a,w-a)*.42)
+    o(leaf[0],a,y,7,6);o(leaf[1],a+2,y-2,5,3)
+    b(leaf[2],a+4,y-5,2)
+  }
 }
 
 function street(c,t,v){
@@ -381,10 +511,11 @@ export function scenery(canvas,kind,vertical) {
   const sprite=pet.getContext('2d')
   let mark=-1
   return time=>{
-    const frame=Math.floor(Math.max(0,time)*15)
+    const frame=Math.floor(Math.max(0,time)*(kind==='journey'?30:15))
     if(mark===frame)return
     mark=frame
-    if(kind==='street')street(ctx,frame/15,vertical)
+    if(kind==='journey')journey(ctx,frame/30,vertical)
+    else if(kind==='street')street(ctx,frame/15,vertical)
     else room(ctx,frame/15,vertical,sprite)
   }
 }
