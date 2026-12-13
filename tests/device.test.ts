@@ -35,12 +35,21 @@ test('manual sequence separates play from capture',()=>{
   assert.equal(result.phase,'result')
   assert.equal(transition(result,{type:'reset'}).phase,'ready')
 })
+test('a sample goes straight to analysis in idle Listen mode',()=>{
+  const ready=transition(initial,{type:'mode',mode:'Listen'})
+  assert.equal(transition(initial,{type:'sample'}),initial)
+  const sample=transition(ready,{type:'sample'})
+  assert.equal(sample.phase,'analysing')
+  assert.equal(transition(sample,{type:'result'}).phase,'result')
+  const listening=run(ready,{type:'request'},{type:'capture'})
+  assert.equal(transition(listening,{type:'sample'}),listening)
+})
 test('guide, off and closing block asynchronous audio events',()=>{
   const guide=transition({...initial,phase:'playing'},{type:'mode',mode:'Guide'})
   const off=transition(initial,{type:'power'})
   const ended=transition(initial,{type:'end'})
   for(const s of [guide,off,ended]){
-    for(const type of ['play','request','capture','release','result','preview'] as const)
+    for(const type of ['play','request','capture','release','sample','result','preview'] as const)
       assert.equal(transition(s,{type}),s)
   }
   assert.deepEqual(transition(ended,{type:'new'}),initial)
