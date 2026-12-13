@@ -20,10 +20,11 @@ await build({
   }]
 })
 const {states,artwork} = await import('../build/mock.mjs')
-const url = 'dog-pass.vercel.app'
-const code = await QRCode.toString('https://'+url+'/',{type:'svg',errorCorrectionLevel:'M',margin:4,
+const url = new URL(artwork.site).host
+const code = await QRCode.toString(artwork.site+'/',{type:'svg',errorCorrectionLevel:'M',margin:4,
   color:{dark:'#22231f',light:'#fcf9f0'}})
 await writeFile('build/art.json',JSON.stringify({...artwork,url,code}))
+await copyFile('../public/previews/guide.jpg',out+'/guide.jpg')
 const fonts=[
   ['@fontsource-variable/space-grotesk','space-grotesk-latin-wght-normal','Space Grotesk Variable','300 700'],
   ['@fontsource/ibm-plex-mono','ibm-plex-mono-latin-500-normal','IBM Plex Mono','500'],
@@ -39,7 +40,6 @@ for (const [pkg,id,family,weight] of fonts) {
 }
 await writeFile('build/fonts.css',fontCSS)
 const css=(await Promise.all(['device','lcd'].map(name=>readFile('../src/'+name+'.css','utf8')))).join('\n')
-const {outputFiles:[printer]}=await build({stdin:{contents:`import {print} from '../src/session/ReceiptGenerator'; window.printSlip=print`,resolveDir:process.cwd()},bundle:true,write:false})
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({viewport:{width:600,height:940},deviceScaleFactor:4,timezoneId:'UTC', colorScheme:'light', reducedMotion:'reduce'})
@@ -51,7 +51,6 @@ try {
     .ptt:enabled:hover{transform:translateY(-2%)}.device[data-phase] .led{opacity:1}
     .lcd time,.limit{visibility:hidden}
   </style><body></body>`)
-  await page.addScriptTag({content:printer.text})
   await page.mouse.move(590,920)
   const sizes={}
   for(const [name,html] of Object.entries(states)) {
@@ -67,10 +66,11 @@ try {
       const keys=[...document.querySelectorAll('.key,.utility button,.power,.ptt,.slider,.bezel')]
         .map(el=>({...box(el),radius:parseFloat(getComputedStyle(el).borderRadius),name:el.classList[0]||'utility'}))
       return {keys,body:at('.device'),rail:at('.switch'),screen:at('.lcd'),dog:at('.dog'),wave:at('.wave'),
-        time:at('.lcd time'),play:at('.lcd-actions .primary'),limit:at('.limit'),bar:at('.timebar')}
+        time:at('.lcd time'),primary:at('.lcd-actions .primary'),next:at('.guide-card .lcd-actions button:last-child'),
+        gesture:at('.gesture'), share:at('.end')}
     },html)
     const {body,screen}=sizes[name]
-    if(['ready','listen','recording','listening','playing'].includes(name)){
+    if(name!=='aside'){
       await page.screenshot({path:out+'/'+name+'-shell.jpg',clip:{x:body.x,y:body.y,width:body.w,height:body.h}, type:'jpeg',quality:98})
     }
     const lcd=await page.screenshot({clip:{x:screen.x,y:screen.y,width:screen.w,height:screen.h}})
@@ -91,30 +91,5 @@ try {
     }
   }
   await writeFile('build/geometry.json',JSON.stringify(sizes,null,2))
-  // Keep the original ink and red stamp on separate layers for the impact.
-  const paper=await page.evaluate(session=>{
-    const png=canvas=>canvas.toDataURL('image/png').split(',')[1]
-    const canvas=document.createElement('canvas')
-    const stamp=document.createElement('canvas')
-    stamp.width=1080;stamp.height=1920
-    const ctx=canvas.getContext('2d'), sc=stamp.getContext('2d')
-    // Mirror the receipt's vector paths into the stamp layer. All remaining
-    // rendering, including the seeded paper texture, comes from the app.
-    for (const key of ['beginPath','arc','translate','rotate','save','restore']) {
-      const fn=ctx[key].bind(ctx)
-      ctx[key]=(...args)=>{sc[key](...args);return fn(...args)}
-    }
-    for (const key of ['fill','stroke','fillText']) {
-      const fn=ctx[key].bind(ctx)
-      ctx[key]=(...args)=>{
-        if(ctx[key==='stroke'?'strokeStyle':'fillStyle']!=='#d7461c')return fn(...args)
-        for(const prop of ['lineWidth','strokeStyle','fillStyle','font','textAlign'])sc[prop]=ctx[prop]
-        sc[key](...args)
-      }
-    }
-    window.printSlip(canvas,session)
-    return [png(canvas),png(stamp)]
-  },artwork.receipt)
-  for(const [index,name] of ['slip','seal'].entries())await writeFile(out+'/'+name+'.png',Buffer.from(paper[index],'base64'))
-  console.log('Prepared',Object.keys(states).length,'DP-01 views, display geometry, type and receipt.')
+  console.log('Prepared',Object.keys(states).length,'Guide and demo views, type, control geometry and share preview.')
 } finally { await browser.close() }
