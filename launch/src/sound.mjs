@@ -1,10 +1,11 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {build} from 'esbuild'
-import {length,clamp} from './motion.mjs'
+import {length,clamp,unit,cue} from './motion.mjs'
+import {lines} from './lines.mjs'
 
-// Mix a 120 bpm instrumental around the actual app sounds, leaving gaps
-// for the greeting, the two woofs, the doorbell and the printer ratchet.
+// The Guide sequence has a quiet instrumental bed and narration. All
+// interface effects and the actual Talk example are confined to home.
 export async function soundtrack() {
   const {outputFiles:[app]}=await build({stdin:{contents:`
     export {analyze} from '../src/audio/AudioAnalyzer'
@@ -13,18 +14,15 @@ export async function soundtrack() {
   const {analyze,simulate,demo}=await import('data:text/javascript;base64,'+Buffer.from(app.contents).toString('base64'))
   const rate=48000, size=length*rate, tau=2*Math.PI
   const sin=t=>Math.sin(tau*t), freq=n=>440*2**((n-69)/12)
-  const recorded=new Float32Array(26400)
-  const buf=readFileSync('src/hello.wav')
-  recorded.set(Float32Array.from(new Int16Array(buf.buffer,buf.byteOffset+44,(buf.length-44)/2),v=>v/32768),3600)
-  const voice={samples:recorded,rate:24000}
-  const woof=simulate('Hello',analyze(voice)),barks=demo(0)
+  const woof=simulate('Walk'),barks=demo(0)
+  if(Math.abs(woof.samples.length/woof.rate-(cue.listen-cue.play))>.001)throw Error('Check Walk demo length')
   const wave=c=>{
     let a=analyze(c)
     return a.envelope.map(x=>Math.round(100*x/a.peak))
   }
-  writeFileSync('build/levels.json',JSON.stringify({recording:wave(voice),playing:wave(woof),listening:wave(barks)}))
+  writeFileSync('build/levels.json',JSON.stringify({playing:wave(woof),listening:wave(barks)}))
   const stereo=()=>[new Float32Array(size),new Float32Array(size)]
-  const music=stereo(),fx=stereo(),bus=stereo(),wet=stereo()
+  const music=stereo(),spoken=stereo(),fx=stereo(),bus=stereo(),wet=stereo()
   let seed=4201
   const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/2147483648-1}
   function sound(track,start,duration,gain,pan,fn,send=0) {
@@ -38,11 +36,11 @@ export async function soundtrack() {
       wet[0][k]+=l*a*send;wet[1][k]+=r*a*send
     }
   }
-  function clip(c,start,gain) {
-    sound(fx,start,c.samples.length/c.rate,gain,0,t=>{
+  function clip(c,start,gain,track=fx,send=.08) {
+    sound(track,start,c.samples.length/c.rate,gain,0,t=>{
       const pos=t*c.rate,i=Math.min(c.samples.length-1,Math.floor(pos))
       return c.samples[i]+((c.samples[i+1]??0)-c.samples[i])*(pos-i)
-    },.08)
+    },send)
   }
   function pluck(start,n,gain,len=.4,pan=0,wood=1) {
     const f=freq(n)
@@ -89,48 +87,6 @@ export async function soundtrack() {
       },.25)
     })
   }
-  const harmony=[
-    [38, [54,57,61,64]], [42,[57,61,64,66]], [43,[55,59,62,66]], [45,[55,59,61,64]],
-    [38,[54,57,61,64]], [47,[57,62,66,69]], [43,[55,59,62,66]], [45,[55,59,61,64]],
-    [43,[55,59,62,66]], [45,[55,59,61,64]], [38,[54,57,61,64]]]
-  for(let bar=1;bar<=10;bar++){
-    const t=bar*2,[root,notes]=harmony[bar]
-    const sparse=[3,4,6,7].includes(bar)
-    if(bar!==7){
-      bass(t,root,.43);kick(t)
-      chord(t+.246,notes,.97)
-      if(bar!==10){
-        pop(t+.5,.89)
-        if(!sparse){bass(t+.626,root+12,.19,.74);kick(t+.755,.65)}
-        bass(t+1,root+(bar===1?7:0),.32,.93)
-        kick(t+1,.82)
-        if(!sparse){chord(t+1.25,notes,.88);bass(t+1.39,root+7,.25,.8)}
-        pop(t+1.5,.86)
-        if(bar===2||bar===5||bar===8)bass(t+1.75,root+12,.18,.74)
-        for(let i=0;i<8;i++){
-          if(sparse&&i%2===0)continue
-          hat(t+i*.25+(i%2?.012:0),i%2?.89:.43,i%2?.26:-.3,i===7&&bar%2===1)
-        }
-      }
-    }
-  }
-  // A four-note motif returns on the receipt and resolves on the logo.
-  const tune=[[0,78],[.26,81],[.65,83],[.89,81],[1.26,76],[1.75,74]]
-  for(const [i,n] of tune){
-    pluck(2.02+i,n,.084,.43,i%1-.38)
-    pluck(16.02+i,n-5,.072,.37,.31-i%1)
-    pluck(18.02+i,n+2,.074,.48,i%1-.37)
-  }
-  for (const [t,n] of [[4,76],[4.39,73],[4.75,69],[5,74],[6.79,79],[7.03,78],[7.28,76],
-    [9.03,69],[9.29,73],[9.52,76],[9.76,78],[12.14,79],[12.32,81],[12.51,86],[15.5,69],[15.75,73]])pluck(t,n,.065,.39,.12)
-  for(const [i,n] of [74,78,81,86].entries())pluck(20.02+i*.12,n,.093,1.55-i*.08,(i-1.5)*.15)
-  chord(20.0,harmony[0][1],1.08)
-  function chime(t){
-    for(const [i,f] of [739.99,587.33].entries()){
-      sound(fx,t+i*.45,1.72,.128,i?.13:-.12,t=>
-        clamp(t*620)*(sin(f*t)+.32*sin(2.002*f*t)*Math.exp(-5*t)+.16*sin(4.26*f*t)*Math.exp(-10*t))*Math.exp(-3.9*t),.4)
-    }
-  }
   function tick(t,g=.125,f=950) {
     sound(fx,t,.07,g,0,t=>clamp(1600*t)*(sin(.24*f*t+.01*f*(1-Math.exp(-t*99)))*Math.exp(-92*t)+rand()*.46*Math.exp(-192*t)),.06)
   }
@@ -145,47 +101,131 @@ export async function soundtrack() {
       return (low-smooth)*Math.sin(Math.PI*u)**2
     },.25)
   }
-  chime(.075); chime(13.68)
-  tick(.03,.12);tick(.425,.079);tick(.757,.086);tick(1.125,.14)
-  clip(barks,1.08,.27)
-  sweep(1.67,.7,.24,-.14)
-  key(2.43,.75)
-  sweep(4.65,.62,.22,.12)
-  key(5.5);clip(voice,5.56,.57);key(6.66,.71)
-  sweep(6.72,.59,.18,-.18)
-  tick(7.78,.21);clip(woof,7.82,.82)
-  sweep(9.03,.48,.24,.14)
-  key(9.49,.76);key(9.71,.58)
-  sweep(9.81,.63,.18,-.32)
-  clip(barks,10.4,.54)
-  for(const i of [0,.085])tick(12.19+i,.17,1190+i*2500)
-  sweep(12.13,.66,.17,.32)
-  for(let i=0;i<18;i++)tick(12.94+i*.047,.052,970+(i%5)*186)
-  // Thermal printer, sheet release and rubber-stamp thud.
-  sweep(15.16,.46,.23,-.1)
-  for(let i=0;i<18;i++){
-    const t=15.39+i*.048
-    tick(t,.107,510+i%3*95)
-    sound(fx,t,.052,.052,-.07,t=>(sin((222+i%4*10)*t)+.38*rand())*Math.exp(-39*t))
+
+  // A soft electric piano and a four-note figure. The same figure comes
+  // back with a rhythm section after the cut to the room.
+  function piano(start,n,length,gain,pan=0){
+    const f=freq(n)
+    sound(music,start,length,gain,pan,(t,u)=>{
+      const p=f*t
+      const attack=1-Math.exp(-t*122)
+      const decay=Math.exp(-3.54*u)
+      return (sin(p+.106*Math.exp(-5*t)*sin(2.001*p))+.42*sin(1.003*p)+
+        .12*sin(2.004*p)*Math.exp(-2*t)+.042*sin(4.001*p)*Math.exp(-6*t))*attack*decay
+    },.32)
   }
-  key(16.29,.61)
-  sweep(16.44,.33,.29,.08)
-  key(16.75,1.24)
-  sound(fx,16.75,.31,.34,.07,t=>clamp(1700*t)*(sin(65*t+1.3*(1-Math.exp(-t*119)))*Math.exp(-18*t)+rand()*.57*Math.exp(-80*t)),.26)
-  sweep(18.1,.57,.32,.12)
-  key(18.56,.84)
-  for(const [i,f] of [440,660,880].entries())sound(fx,18.67+i*.064,.18,.097,0,t=>clamp(t*333)*Math.exp(-37*t)*sin(f*t),.12)
-  tick(19.16,.103)
-  // Small early reflections. The music ducks under each demonstration.
+  const harmony=[
+    [38,54,57,61,64],[45,55,59,61,64],[47,57,62,66,69],[43,54,59,62,69],
+    [40,55,59,62,66],[45,55,59,61,64],[38,54,57,61,64],[43,55,59,62,66],
+    [38,54,57,61,64],[42,57,61,64,66],[43,55,59,62,66],[45,55,59,61,64],
+    [47,57,62,66,69],[43,55,59,62,66],[45,55,59,61,64],[38,54,57,61,64]
+  ]
+  for(let i=0;i<16;i++){
+    const t=i*2, [root,...voicing]=harmony[i]
+    if(i<8){
+      piano(t+.04,root+12,2.4,.058,-.12)
+      piano(t+.09,root,2.78,.069)
+      for(const [j,n] of voicing.entries()){
+        piano(t+.1+j*.021,n,2.69,.028,(j-1.5)*.29)
+        if(i<7)pluck(t+.75+.22*j,n+12,.026,.71,(1.5-j)*.31,.46)
+      }
+      if(i>0)pluck(t+.52,root+24,.039,.57,-.15,.6)
+      if(i>3)pluck(t+1.25,root+12,.046,.65,.24,.8)
+    }else{
+      const space=i===11||i===13
+      bass(t,root,.47,.78);kick(t,.81)
+      chord(t+.25,voicing,.94)
+      if(i===15)break
+      if(!space){
+        pop(t+.51,.59)
+        bass(t+.635,root+12,.23,.67)
+        kick(t+.749,.55)
+        pop(t+1.51,.62)
+        if(i!==12)chord(t+1.25,voicing,.9)
+      }
+      if(i!==11){
+        bass(t+1,root+7,.33,.68);kick(t+1,.75)
+        for(let j=0;j<8;j++)hat(t+j*.25+(j%2?.012:0),j%2?.59:.24,j%2?.27:-.3,j===7&&i%2===1)
+      }
+    }
+  }
+  for (const [at,n] of [[.02,78],[.31,81],[1.79,76],[2.04,81],[2.27,85],[2.54,83],[3.54,81],
+    [5.63,79],[5.84,78],[6.08,74],[8.34,71],[8.61,74],[10.59,76],[11,73],
+    [12.46,78],[12.76,81],[13.49,76],[15.52,74],[15.76,78]]){
+    piano(at,n,.94,.045,.18*Math.sin(at*5))
+  }
+  const tune=[[0,78],[.26,81],[.65,83],[.89,81],[1.26,76],[1.75,74]]
+  for(const [i,n] of tune){
+    pluck(16.02+i,n,.068,.48,i%1-.38)
+    pluck(28.02+i,n+2,.056,.48,i%1-.37)
+  }
+  for(const [t,n] of [[18.01,76],[18.32,73],[18.67,69],[19,74],[20.77,79],[21.03,78],[21.28,76],
+    [24.12,74],[24.38,78],[25.25,81],[25.59,85],[27.88,79]])pluck(t,n,.052,.36,.12)
+  for(const [i,n] of [74,78,81,86].entries())pluck(30.02+i*.12,n,.078,1.54-i*.08,(i-1.5)*.17)
+  chord(30.0,harmony[0].slice(1),.9)
+  // Low air movement supports camera changes. No clicks, notifications,
+  // simulated animal calls or microphone sounds play on the street.
+  sweep(2.29,.76,.135,-.16)
+  sweep(5.47,.52,.073,.12)
+  sweep(10.96,.57,.078,.14)
+  sweep(12.01,.54,.10,-.21)
+  sweep(15.83,.44,.16,.21)
+  sweep(18.26,.51,.154,-.22)
+  key(18.92,.59);tick(19.07,.1)
+  sweep(19.16,.42,.18,.17)
+  sweep(21.11,.35,.15,.11)
+  key(21.68,.48)
+  clip(woof,cue.play,.69)
+  sweep(23.68,.38,.18,-.18)
+  key(24.09,.68);tick(24.28,.12)
+  sweep(24.39,.38,.13,.14)
+  for(let i=0;i<15;i++)tick(25.62+i*.045,.041,970+(i%5)*186)
+  sweep(27.78,.38,.17,-.17)
+  for(const [i,f] of [440,660,880].entries())sound(fx,28.15+i*.072,.2,.089,0,t=>clamp(t*333)*Math.exp(-32*t)*sin(f*t),.14)
+
+  // Match the short, locally synthesized reads before mixing. A small
+  // pitch shift gives the joke its own character.
+  const captions=[]
+  const duck=[]
+  for(const [key,start,words] of lines){
+    const wave=readFileSync('src/voice/'+key+'.wav')
+    const offset=wave.indexOf('data')+8
+    if(wave.readUInt32LE(24)!==24000||wave.readUInt16LE(22)!==1||wave.readUInt16LE(34)!==16)throw Error('Bad voice format')
+    const input=new Int16Array(wave.buffer,wave.byteOffset+offset,wave.readUInt32LE(offset-4)/2)
+    const samples=Float32Array.from(input,v=>v/32768)
+    const rms=Math.sqrt(samples.reduce((n,v)=>n+v*v,0)/samples.length)
+    const hz=24000*(key==='reply'?1.075:key==='walk'?1.028:1)
+    const end=start+samples.length/hz
+    clip({samples,rate:hz},start,.107/rms,spoken,key==='reply'?.088:.031)
+    captions.push([Math.max(0,start-.035),end+.10,words])
+    duck.push([start,end])
+  }
+  duck.push([cue.play,cue.listen])
+  captions.push([cue.play,cue.listen-.045,'[Four playful synthetic woofs]'])
+  captions.sort(([a],[b])=>a-b)
+  const stamp=t=>new Date(Math.round(t*1000)).toISOString().slice(11,23).replace('.',',')
+  const srt=captions.map(([start,end,text],i)=>{
+    const limit=(captions[i+1]?.[0]??length)-.05
+    const finish=Math.min(Math.max(end,start+1.3),limit)
+    if(finish-start<.8)throw Error('Caption is too short for '+text)
+    return (i+1)+'\n'+stamp(start)+' --> '+stamp(finish)+'\n'+text
+  }).join('\n\n')
+  writeFileSync('build/Dog-Pass.en.srt',srt+'\n')
+
+  // Modest sidechain gain reduction keeps narration intelligible on phones.
+  const gain=new Float32Array(size)
+  for(const [a,b] of duck)for(let i=Math.max(0,Math.floor((a-.14)*rate));i<Math.min(size,(b+.29)*rate);i++){
+    const t=i/rate
+    gain[i]=Math.max(gain[i],Math.min(unit(t,a-.14,a),1-unit(t,b,b+.29)))
+  }
+  const taps=[[.042,.53],[.097,.4],[.143,.32],[.216,.29],[.374,.18],[.52,.096]]
   for(let i=0;i<size;i++){
     const t=i/rate
-    const focus=[[5.56,6.45],[7.74,8.86],[10.43,12],[13.3,15.38]]
-      .reduce((f,[a,b])=>Math.max(f,Math.min(clamp((t-a+.1)/.1),clamp((b+.21-t)/.21))),0)
     for(let c=0;c<2;c++){
-      const echoes=[[.042,.53],[.097,.4],[.143,.32],[.216,.29],[.374,.18],[.52,.096]]
-        .reduce((s,[d,g],j)=>s+(wet[(c+j)%2][i-Math.round((d+.006*c)*rate)]||0)*g,0)
-      const value=music[c][i]*(1-.63*focus)+fx[c][i]+echoes
-      bus[c][i]=Math.tanh(value*1.55)*clamp((length-t)/.39)
+      const echoes=taps.reduce((s,[d,g],j)=>s+(wet[(c+j)%2][i-Math.round((d+.006*c)*rate)]||0)*g,0)
+      const bed=music[c][i]*(t<16?.83:.78)*(1-.64*gain[i])
+      const value=bed+fx[c][i]+echoes*.78+spoken[c][i]
+      bus[c][i]=Math.tanh(value*1.51)*clamp((length-t)/.52)
     }
   }
   const out=new Float32Array(size*2)
