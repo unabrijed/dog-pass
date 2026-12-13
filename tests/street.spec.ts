@@ -57,6 +57,31 @@ test('landing and all street shortcuts stay silent without mic, haptics or playb
   expect(await page.evaluate(()=>(window as unknown as {calls:string[]}).calls)).toEqual([])
 })
 
+test('the guide keeps keyboard focus through each step and announces the new advice',async({page})=>{
+  await street(page)
+  await button(page,'What to do').focus()
+  await page.keyboard.press('Enter')
+  const next=button(page,'Next')
+  await expect(next).toBeFocused()
+  const status=page.locator('.bezel [role=status]')
+  for(const heading of ['Look aside','Relax your hands','Dog in your path?']){
+    await page.keyboard.press('Enter')
+    await expect(next).toBeFocused()
+    await expect(page.locator('.guide-card strong')).toHaveText(heading)
+    await expect(status).toContainText(heading)
+    await expect(status).toContainText(await page.locator('.guide-card p').innerText())
+  }
+  await button(page,'Back').focus()
+  await page.keyboard.press('Space')
+  await expect(button(page,'Back')).toBeFocused()
+  await expect(status).toContainText('Relax your hands')
+  await button(page,'Back to guide home').click()
+  await button(page,'Start guide').focus()
+  await page.keyboard.press('Space')
+  await expect(button(page,'Next step')).toBeFocused()
+  await expect(status).toContainText('Stand still')
+})
+
 test('guide home, steps and both reading pages fit narrow and wide screens',async({page})=>{
   await street(page)
   const sizes=[[320,640],[360,800],[375,667],[390,844],[430,932],[768,1024],[1440,900]]

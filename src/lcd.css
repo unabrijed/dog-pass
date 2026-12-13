@@ -122,7 +122,8 @@
 .pov button{position:absolute;right:-1.4cqw;top:50%;transform:translateY(-50%);width:12cqw;height:12cqw}
 .pov svg{width:60%}
 .pov button[aria-pressed=true] svg{fill:currentColor}
-.guide-card{animation:guide-in .2s ease;padding-top:.6cqh;gap:.35cqh}
+.guide-card{padding-top:.6cqh;gap:.35cqh}
+.guide-card>:is(.gesture,strong,p){animation:guide-in .2s ease}
 @keyframes guide-in{from{opacity:.3}}
 .guide-card .gesture{height:30%;max-width:90%;min-height:0;flex:1}
 .guide-card p{font:600 min(4.18cqw,2.13cqh)/1.1 'Space Grotesk Variable',sans-serif;max-width:32ch}

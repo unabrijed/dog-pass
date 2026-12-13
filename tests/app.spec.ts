@@ -359,7 +359,7 @@ test('offline guide, keyboard, reduced motion and mute',async({page,context})=>{
   await button(page,'What to do').click()
   await page.locator('.ptt').focus()
   await page.keyboard.press('Space')
-  await expect(page.getByText('Look aside')).toBeVisible()
+  await expect(page.locator('.guide-card strong')).toHaveText('Look aside')
   expect(await page.locator('.slider').evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s')
   await mode(page,'Talk')
   await button(page,'Mute sound').click()

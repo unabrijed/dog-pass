@@ -1,3 +1,4 @@
+import {Fragment,useEffect,useRef} from 'react'
 import {Icon} from './Icon'
 import {cards} from '../content'
 export function Illustration({index}:{index:number}){
@@ -31,13 +32,20 @@ export function Illustration({index}:{index:number}){
 }
 export function GestureGuide({index,move}:{index:number;move:(delta:number)=>void}){
   const [title,text]=cards[index]
-  return <div className="guide-card" key={index}>
-    <Illustration index={index}/>
-    <strong>{title}</strong><p aria-live="polite">{text}</p>
+  const next=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{
+    // The welcome button disappears. Keep focus on any hardware key still in use.
+    if(document.activeElement===document.body)next.current?.focus({preventScroll:true})
+  },[])
+  return <div className="guide-card">
+    <Fragment key={index}>
+      <Illustration index={index}/>
+      <strong>{title}</strong><p>{text}</p>
+    </Fragment>
     <div className="lcd-actions">
       <button onClick={()=>move(-1)}><Icon name="left"/>Back</button>
       <span>{index+1} / {cards.length}</span>
-      <button onClick={()=>move(1)}>{index===cards.length-1?'First':'Next'}<Icon name="right"/></button>
+      <button ref={next} onClick={()=>move(1)}>{index===cards.length-1?'First':'Next'}<Icon name="right"/></button>
     </div>
   </div>
 }

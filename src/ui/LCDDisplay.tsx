@@ -3,7 +3,7 @@ import {clock} from '../machine'
 import {speaker} from '../audio/AudioEngine'
 import {observation} from '../audio/AudioAnalyzer'
 import type {Controls} from '../useDevice'
-import {sampleChat,streetTitle,streetIntro} from '../content'
+import {cards,sampleChat,streetTitle,streetIntro} from '../content'
 import {PixelDog} from './PixelDog'
 import type {Pose} from './dogArt'
 import {GestureGuide} from './GestureGuide'
@@ -268,6 +268,10 @@ export function LCDDisplay({d}:{d:Controls}){
         <div className="terminal" key={mode+(phase==='boot'?'ready':phase)+d.preset}><Screen d={d}/></div>
       </>}
     </div>
-    <span role="status" className="sr">{mode} {label}. {d.demoOrigin?'Demo. No microphone used. ':''}{phase==='result'&&d.result?observation(d.result.analysis)+'. Fictional dog POV. '+d.result.quote:''}</span>
+    <span role="status" aria-atomic="true" className="sr">
+      {phase==='off'?'Power off.':mode==='Guide'?
+        'Silent guide. '+(d.guide===-1?streetTitle+' '+streetIntro:cards[d.guide].join(' ')):
+        <>{mode} {label}. {d.demoOrigin?'Demo. No microphone used. ':''}{phase==='result'&&d.result?observation(d.result.analysis)+'. Fictional dog POV. '+d.result.quote:''}</>}
+    </span>
   </section>
 }
