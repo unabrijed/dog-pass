@@ -1,0 +1,17 @@
+# Dog Pass
+
+> Dog Pass is a free, silent street dog guide for people who are nervous around unfamiliar dogs. It also offers playful sounds and fictional replies for use with familiar pets.
+
+The app opens silently. Never suggest playing a sound to clear a path, approach a dog or test its reactions. Dog Pass cannot assess risk, predict a bite, grant permission, translate intentions or guarantee safe passage.
+
+## Pages
+
+- [Dog Pass](https://dog-pass.vercel.app/index.md) — Device, modes and limits.
+- [Street dog guide](https://dog-pass.vercel.app/guide/index.md) — Practical steps for an encounter, helping a friend and seeking care after a bite or scratch.
+- [Questions and answers](https://dog-pass.vercel.app/faq/index.md) — Talk, Listen, audio privacy, offline use and sharing.
+
+## Optional
+
+- [Full text](https://dog-pass.vercel.app/llms-full.txt) — All three pages with references.
+- [CDC dog bite prevention](https://www.cdc.gov/healthy-pets/about/dogs.html) — Public health guidance for encounters.
+- [WHO rabies fact sheet](https://www.who.int/news-room/fact-sheets/detail/rabies) — Care after a possible exposure.

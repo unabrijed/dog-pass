@@ -1,5 +1,15 @@
 {
-  "name":"Dog Pass", "short_name":"Dog Pass", "description":"Turn your voice into playful woofs, give barks a funny caption and explore silent tips for unfamiliar dogs.",
-  "start_url":"/", "display":"standalone", "background_color":"#e8e4da", "theme_color":"#e8e4da",
+  "id":"/", "name":"Dog Pass", "short_name":"Dog Pass", "lang":"en", "dir":"ltr",
+  "description":"Silent tips for walking near street dogs and playful sounds for familiar pets.",
+  "scope":"/", "start_url":"/", "display":"standalone", "background_color":"#e8e4da", "theme_color":"#e8e4da",
+  "categories":["education","lifestyle","entertainment"],
+  "screenshots":[
+    {"src":"/previews/mobile.jpg","sizes":"780x1688","type":"image/jpeg","form_factor":"narrow","label":"Silent guide and quick actions on a phone"},
+    {"src":"/previews/desktop.jpg","sizes":"1440x900","type":"image/jpeg","form_factor":"wide","label":"Dog Pass handheld guide on desktop"}
+  ],
+  "shortcuts":[
+    {"name":"Silent street dog guide","short_name":"Street guide","url":"/guide/","description":"Read or share the silent guide."},
+    {"name":"Talk to my dog","short_name":"Talk","url":"/#talk","description":"Play a pretend conversation with a familiar pet."}
+  ],
   "icons":[{"src":"/icon-192.png","type":"image/png","sizes":"192x192"},{"src":"/icon-512.png","type":"image/png","sizes":"512x512"},{"src":"/maskable.png","type":"image/png","sizes":"512x512","purpose":"maskable"}]
 }

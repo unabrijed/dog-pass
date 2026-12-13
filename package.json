@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "yarn typecheck && vite build && node scripts/cache.mjs",
     "preview": "vite preview",
+    "previews": "node scripts/previews.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:browser": "playwright test"
   },

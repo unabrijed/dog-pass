@@ -3,12 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e8e4da">
-  <meta name="description" content="Turn your voice into playful woofs, give barks a funny caption and explore silent tips for unfamiliar dogs. Try Dog Pass without a microphone.">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="/dog.svg">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <title>Dog Pass · DP-01</title>
+  <!--dp-head-->
+  <noscript><style>#root{display:none}.no-script{padding:2rem;max-width:40rem;margin:auto;line-height:1.5}.no-script a{display:block;margin:1rem 0}</style></noscript>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body>
+  <div id="root"><!--dp-device--></div>
+  <noscript><article class="no-script">
+    <h1>Dog Pass</h1>
+    <p>Keep your distance from street dogs. If a dog approaches, stand still, avoid staring and don’t run.</p>
+    <a href="/guide/">Read the silent street dog guide</a>
+    <a href="/faq/">What is Dog Pass?</a>
+    <p>The sound controls for familiar pets need JavaScript. The guide and FAQ work without it.</p>
+  </article></noscript>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
 </html>
