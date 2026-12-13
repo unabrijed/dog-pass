@@ -149,6 +149,9 @@ main:before{
 .shortcut{font-size:clamp(10px,3.13cqw,13px);height:100%}
 .shortcut svg:first-child{width:1.5em;stroke-width:2}
 .shortcut svg:last-child{width:1.25em;stroke-width:2.4}
+a.shortcut{text-decoration:none}
+a.simulation{text-underline-offset:.18em}
+a[aria-disabled=true]{pointer-events:none}
 .utility{justify-content:space-between;padding-inline:.8cqw;padding-top:.7cqh;gap:3.4cqw}
 .utility button{width:14.8%;height:58%;border-radius:10px;min-height:36px}
 .utility svg{width:min(5.3cqw,2.7cqh);height:min(5.3cqw,2.7cqh);stroke-width:2.15}
@@ -176,6 +179,8 @@ footer{font-size:2.55cqw;color:#68665c;letter-spacing:.05em;justify-content:spac
 .dial.capturing:before{box-shadow:0 0 0 2px #ff702f,inset 0 2px 6px #100903}
 .dial.capturing:after{background:repeating-conic-gradient(#ac3a0a 0 1.5deg,transparent 1.5deg 6deg);opacity:1}
 .ptt:disabled{filter:saturate(.55)}
+.show-mic .ptt:after{content:"";position:absolute;pointer-events:none;inset:-3%;border-radius:50%;border:3px solid var(--orange);animation:locate-mic 1.12s ease-out 2 both}
+@keyframes locate-mic{0%{transform:scale(.94);opacity:0}20%{opacity:1}100%{transform:scale(1.25);opacity:0}}
 .device[data-phase=recording] .hold,.device[data-phase=listening] .hold{color:#a2330c}
 .device[data-phase=playing] .hold:after,.device[data-phase=playing] .hold:before{background:var(--orange)}
 .shortcut:active,.simulation:active{opacity:.62}

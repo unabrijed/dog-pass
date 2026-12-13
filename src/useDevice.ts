@@ -7,38 +7,44 @@ import {classify} from './audio/SoundClassifier'
 import type {Match} from './audio/identify'
 import {demo,simulate} from './audio/Synth'
 import {respond} from './ResponseLibrary'
-import {cards} from './ui/GestureGuide'
+import {cards,guideLink,sampleChat,shareText} from './content'
 import {fresh,cues,store,preference,defaults,historyDB,type Settings,type Session} from './session/SessionManager'
 
-export type Panel='settings'|'history'|'help'|'info'|'receipt'|'details'|null
+export type Panel='settings'|'history'|'help'|'info'|'receipt'|'details'|'share'|null
 type Preview={original?:Clip; output?:Clip; saved?:boolean; heard?:boolean; analysis?:Analysis}
 type Result={analysis:Analysis; match:Match; quote:string}
 type Issue={message:string; demo?:boolean}
 type Example={origin:'Talk'|'Listen'; session:Session}
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const motion=()=>reduced.matches
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+const motion=()=>reduced?.matches??false
 const recordingLimit=10
 
 export function useDevice(){
   const [reduce,setReduce]=useState(motion)
-  const [device,setDevice]=useState<Device>(()=>preference('booted',false)||reduce?initial:{...initial,phase:'boot'})
+  const [device,setDevice]=useState<Device>(()=>{
+    const link=globalThis.location?.hash
+    if(link==='#talk'||link==='#listen')return {...initial,mode:link==='#listen'?'Listen':'Talk'}
+    return {...initial,mode:'Guide',phase:typeof window==='undefined'||preference('booted',false)||reduce||link==='#guide'?'ready':'boot'}
+  })
   const state=useRef(device)
   const {mode,phase,preset}=device
-  const [settings,setSettings]=useState<Settings>(()=>({...defaults,...preference('settings',defaults)}))
+  const [settings,setSettings]=useState<Settings>(()=>typeof window==='undefined'?defaults:{...defaults,...preference('settings',defaults)})
+  const preferences=useRef(settings)
   const [panel,setPanel]=useState<Panel>(null)
   const [issue,setIssue]=useState<Issue>()
   const [notice,setNotice]=useState('')
   const [preview,setPreview]=useState<Preview>()
   const [result,setResult]=useState<Result>()
   const [saved,setSaved]=useState<Preset[]>([])
-  const [guide,setGuide]=useState(0)
+  const [guide,setGuide]=useState(-1)
   const [reaction,setReaction]=useState(0)
   const [sleeping,sleep]=useState(false)
   const [waking,wake]=useState(false)
   const [playingOriginal,setPlayingOriginal]=useState(false)
   const [live,setLive]=useState(fresh)
   const [example,setExample]=useState<Example>()
+  const [practice,setPractice]=useState(false)
   const session=example?.session??live
   const [receipt,setReceipt]=useState<Session>()
   const [archived,setArchived]=useState(false)
@@ -46,6 +52,7 @@ export function useDevice(){
   const [elapsed,setElapsed]=useState(0)
   const [separated,setSeparated]=useState(true)
   const recorder=useRef<AudioRecorder|null>(null)
+  const sampleActive=useRef(false)
   const began=useRef(performance.now())
   const paused=useRef(0)
   const generation=useRef(new AbortController())
@@ -73,18 +80,20 @@ export function useDevice(){
     if(message)notification.current=window.setTimeout(()=>setNotice(''),2900)
   }
   function feedback(type:Parameters<typeof speaker.fx>[0]='click'){
-    if(settings.haptics&&state.current.mode!=='Guide'&&typeof navigator.vibrate==='function'){
+    if(state.current.mode==='Guide')return
+    if(preferences.current.haptics&&typeof navigator.vibrate==='function'){
       try{navigator.vibrate(8)}catch{/* Optional on supported hardware. */}
     }
     speaker.fx(type)
   }
   function changeSettings(update:Partial<Settings>){
     const next={...settings,...update}
+    preferences.current=next
     if(next.mute&&state.current.phase==='playing')stop()
     setSettings(next)
     speaker.configure(next.mute,mode==='Guide',next.volume)
     if(!store('settings',next))notify('Settings apply until reload.')
-    if(!next.mute&&!settings.mute)speaker.fx('click')
+    if(!next.mute&&settings.mute&&mode!=='Guide')speaker.fx('click')
   }
   function activity(){
     lastActivity.current=Date.now()
@@ -106,6 +115,7 @@ export function useDevice(){
     }
   }
   function cancel(){
+    sampleActive.current=false
     generation.current.abort();generation.current=new AbortController()
     recorder.current?.cancel();recorder.current=null
     speaker.stop(); separation()
@@ -113,6 +123,7 @@ export function useDevice(){
   }
   function reset(){
     cancel()
+    setPractice(false)
     setExample(undefined);setPreview(undefined);setResult(undefined);setIssue(undefined)
     send({type:'reset'})
     activity()
@@ -122,15 +133,34 @@ export function useDevice(){
     switchMode(next)
   }
   function switchMode(next:Mode){
+    const from=state.current.mode
     cancel();setPreview(undefined);setResult(undefined);setIssue(undefined);notify('')
-    setGuide(0)
+    setPractice(false)
+    setGuide(-1)
     send({type:'mode',mode:next})
-    speaker.configure(settings.mute,next==='Guide',settings.volume)
-    feedback('switch')
+    speaker.configure(preferences.current.mute,next==='Guide',preferences.current.volume)
+    if(from!=='Guide'&&next!=='Guide')feedback('switch')
+  }
+  function tryVoice(){
+    setPanel(null)
+    selectMode('Talk')
+    send({type:'select',preset:'Hello'})
+    setPractice(true)
   }
   function move(n:number){setGuide(i=>(i+n+cards.length)%cards.length)}
+  function topic(index:number){setGuide(index);setPanel(null);activity()}
+  async function shareGuide(){
+    if(navigator.share){
+      try{
+        await navigator.share({title:'Dog Pass · Silent street dog guide',text:shareText,url:guideLink})
+        return
+      }catch(error){if(error instanceof DOMException&&error.name==='AbortError')return}
+    }
+    setPanel('share')
+  }
   function power(){
     const off=phase==='off'
+    setPractice(false)
     cancel(); setPanel(null);setExample(undefined);setPreview(undefined);setResult(undefined);setIssue(undefined);notify('')
     if(off){
       began.current+=performance.now()-paused.current
@@ -148,7 +178,9 @@ export function useDevice(){
     reset();setIssue({message,demo:offerDemo})
   }
   function interrupt(){
-    if(['recording','listening','requesting','analysing'].includes(state.current.phase))
+    if(state.current.phase==='analysing'&&sampleActive.current){
+      reset()
+    }else if(['recording','listening','requesting','analysing'].includes(state.current.phase))
       fail('Recording interrupted. Try again.',true)
     else if(state.current.phase==='playing'){stop();notify('Playback stopped.')}
   }
@@ -215,7 +247,8 @@ export function useDevice(){
       })
     }catch(e){if(!signal.aborted){stop();notify(permissionMessage(e))}}
   }
-  async function process(clip:Clip,signal:AbortSignal,isDemo=false){
+  async function process(clip:Clip,signal:AbortSignal,source:'mic'|'sample'|'walkthrough'='mic'){
+    const isDemo=source!=='mic'
     if(signal.aborted)return
     if(clip.samples.length<clip.rate*.22)return fail('Hold a little longer to record.',true)
     if(!isDemo&&state.current.mode==='Listen')speaker.fx('process')
@@ -224,35 +257,61 @@ export function useDevice(){
     if(talk&&(analysis.silent||!analysis.pulses.length))return fail('No clear cue. Try speaking closer.',true)
     const task:Promise<Match>|Match=isDemo?{status:'demo'}:talk||!settings.classifier?{status:'off'}:
         analysis.silent?{status:'quiet'}:classify(clip,signal)
-    const [match]=await Promise.all([task,delay(isDemo?720:320)])
+    const [match]=await Promise.all([task,delay(source==='walkthrough'?1300:isDemo?720:320)])
     if(signal.aborted)return
     if(talk){
       setPreview({original:clip,analysis,output:simulate(state.current.preset,analysis)})
       send({type:'preview'})
     }else{
-      const quote=respond(analysis)
+      const quote=source==='walkthrough'?sampleChat.reply:respond(analysis)
       setResult({analysis,match,quote})
       updateSession(s=>({...s,interactions:s.interactions+1,events:s.events+analysis.pulses.length,quote:s.quote||quote}),isDemo)
       send({type:'result'})
     }
   }
-  function startDemo(){
+  // A sample never goes through the permission or recording states.
+  function demoReply(){
+    switchMode('Listen')
+    send({type:'sample'})
+    sampleActive.current=true
+    void process(demo(0),generation.current.signal,'walkthrough')
+  }
+  async function startDemo(){
     if(mode==='Guide'||locked)return
     setPanel(null)
     switchMode('Talk')
-    // Use the built-in greeting even if the user has saved a personal Hello cue.
+    // Play only the built-in example, even if Walk has a personal recording.
     setExample({origin:'Talk',session:{...fresh(),demo:true}})
-    send({type:'select',preset:'Hello'})
-    setPreview({output:simulate('Hello')})
+    send({type:'select',preset:'Walk'})
+    const clip=simulate('Walk')
+    setPreview({output:clip})
     send({type:'preview'})
+    setPlayingOriginal(false)
+    send({type:'play'})
+    const signal=generation.current.signal
+    if(settings.mute){
+      await delay(1500)
+      if(!signal.aborted&&state.current.phase==='playing')demoReply()
+      return
+    }
+    try{
+      await speaker.play(clip,()=>{
+        if(signal.aborted)return
+        updateSession(s=>({...s,interactions:s.interactions+1}),true)
+        demoReply()
+      })
+    }catch(e){
+      if(!signal.aborted){stop();notify(permissionMessage(e))}
+    }
   }
   function demonstrate(){
     if(mode==='Guide'||locked)return
     setPanel(null)
     switchMode('Listen')
-    if(!example)setExample({origin:'Listen',session:{...fresh(),demo:true}})
+    if(example?.origin!=='Listen')setExample({origin:'Listen',session:{...fresh(),demo:true}})
     send({type:'sample'})
-    void process(demo(counter.current++),generation.current.signal,true)
+    sampleActive.current=true
+    void process(demo(counter.current++),generation.current.signal,'sample')
   }
   async function start(){
     const current=state.current
@@ -296,7 +355,7 @@ export function useDevice(){
   }
   async function end(){
     if(state.current.phase==='ending')return
-    cancel();setPreview(undefined);setIssue(undefined);notify('');setResult(undefined)
+    cancel();setPractice(false);setPreview(undefined);setIssue(undefined);notify('');setResult(undefined)
     const item={...session,seconds:example?demoSeconds():tick()}
     if(!example)setSeconds(item.seconds)
     setReceipt(item);setArchived(false)
@@ -316,7 +375,7 @@ export function useDevice(){
       else {setLive(fresh());setSeconds(0);began.current=performance.now()}
       send({type:'new'})
       if(example?.origin==='Listen')send({type:'mode',mode:'Listen'})
-      setGuide(0);wake(true);setIssue(undefined)
+      setGuide(-1);wake(true);setIssue(undefined)
     }
     setPanel(null);activity()
   }
@@ -324,11 +383,20 @@ export function useDevice(){
     const update=()=>setReduce(motion())
     const hidden=()=>{if(document.hidden)interrupt()}
     const onPageHide=()=>{interrupt();cancel()}
-    reduced.addEventListener('change',update)
+    const navigate=()=>{
+      if(state.current.phase==='ending'||state.current.phase==='off')return
+      const hash=location.hash
+      if(['','#guide','#talk','#listen'].includes(hash)){
+        setPanel(null)
+        selectMode(hash==='#talk'?'Talk':hash==='#listen'?'Listen':'Guide')
+      }
+    }
+    window.addEventListener('hashchange',navigate)
+    reduced?.addEventListener('change',update)
     document.addEventListener('visibilitychange',hidden)
     window.addEventListener('pagehide',onPageHide)
     speaker.interrupted=interrupt
-    speaker.configure(settings.mute,false,settings.volume)
+    speaker.configure(settings.mute,mode==='Guide',settings.volume)
     cues.keys().then(setSaved).catch(()=>{})
     store('booted',true)
     const timer=window.setTimeout(()=>{if(state.current.phase==='boot'){send({type:'wake'});wake(true)}},1480)
@@ -343,7 +411,8 @@ export function useDevice(){
       clearTimeout(notification.current);clearTimeout(reactTimer.current);clearTimeout(releaseTimer.current)
       document.removeEventListener('visibilitychange',hidden)
       window.removeEventListener('pagehide',onPageHide)
-      reduced.removeEventListener('change',update)
+      window.removeEventListener('hashchange',navigate)
+      reduced?.removeEventListener('change',update)
       speaker.interrupted=undefined
       cancel()
     }
@@ -364,9 +433,9 @@ export function useDevice(){
   },[phase])
 
   const displayTime=phase==='ending'&&receipt?receipt.seconds:example?demoSeconds():seconds
-  return {device,phase,mode,preset,settings,guide,move,notice,issue,notify,level,recorder,archived,
+  return {device,phase,mode,preset,settings,guide,move,topic,shareGuide,notice,issue,notify,level,recorder,archived,
     saved,saveCue,removeCue,preview,playingOriginal,result,star,busy,locked,elapsed,recordingLimit,separated,
     reaction,sleeping,waking,reduce,activity,react,changeSettings,session,seconds:displayTime,panel,receipt,
-    demoOrigin:example?.origin,startDemo,open,close,end,view,reset,start,finish,interrupt,stop,play,power,select,selectMode,demonstrate}
+    demoOrigin:example?.origin,startDemo,demoReply,practice,tryVoice,open,close,end,view,reset,start,finish,interrupt,stop,play,power,select,selectMode,demonstrate}
 }
 export type Controls=ReturnType<typeof useDevice>

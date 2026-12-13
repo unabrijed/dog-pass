@@ -4,31 +4,35 @@ import {observation} from '../audio/AudioAnalyzer'
 import {SessionHistory} from './SessionHistory'
 import {Receipt} from './Receipt'
 import {Icon} from './Icon'
-import {cards,references} from './GestureGuide'
+import {cards,guideLink,references} from '../content'
 import {modes} from '../machine'
 
 function Help({d}:{d:Controls}){
   const instructions={
-    Talk:'Hold the orange mic, speak and release. Or choose a preset like Hello. Tap Play woof to hear it.',
-    Listen:'Hold the mic to record a bark. See a count of sounds and a made-up reply.',
+    Talk:'Hold the orange mic and say “Want a walk?” Let go, then tap Play woof. You can also try a preset like Hello.',
+    Listen:'If your dog barks, hold the mic to record it. Let go to see a funny, made-up reply.',
     Guide:'Keep your distance and read silent tips for unfamiliar dogs.'
   }
   return <>
-    <p>Dog Pass turns your voice into playful woofs for familiar pets. It can’t translate what dogs mean.</p>
+    <p>Have a pretend conversation with your dog. Dog Pass turns your words into barks and invents your dog’s side of the chat. It can’t translate what dogs mean.</p>
     <div className="directions">
-      {modes.map(mode=><button key={mode} onClick={()=>{d.close();d.selectMode(mode)}}>
+      {modes.map(mode=><button key={mode} onClick={()=>{if(mode==='Talk')d.tryVoice();else {d.close();d.selectMode(mode)}}}>
         <Icon name={mode}/><span><strong>{mode}</strong>{instructions[mode]}</span><Icon name="right"/>
       </button>)}
     </div>
     <p className="print-tip"><Icon name="receipt"/><span><b>End session</b> prints a shareable receipt.</span></p>
-    <button className="dark" onClick={d.startDemo}><Icon name="Custom"/>Try demo without a mic</button>
+    <button className="dark" onClick={d.startDemo}><Icon name={d.settings.mute?'mute':'play'}/>{d.settings.mute?'Silent example':'Play example'} without a mic</button>
     <button className="more" onClick={()=>d.open('info')}><Icon name="info"/>Field manual &amp; sources<Icon name="right"/></button>
   </>
 }
 
 function Info(){
   return <article>
-    <h3>Communicate and win.</h3>
+    <h3>Around street dogs</h3>
+    <p>Give unfamiliar dogs space. If one approaches, stand still, avoid staring and don’t run. Wait or slowly back away. Keep the app silent.</p>
+    <a href="/guide/">Read the street dog guide ↗</a>
+    <a href="/faq/">How Dog Pass works · Questions &amp; answers ↗</a>
+    <h3>With your own dog</h3>
     <p>DP-01 is a playful simulation for familiar pets in a controlled setting. Keep volume low. Stop if your pet moves away or seems uneasy.</p>
     <p>It can’t translate intentions, predict bites, establish consent or guarantee safe passage. The pixel dog only reflects device activity. Never approach a dog to test the device.</p>
     <h3>Talk</h3>
@@ -55,7 +59,7 @@ function Settings({d}:{d:Controls}){
         <input type="checkbox" role="switch" checked={s[key]} onChange={()=>update({[key]:!s[key]})}/>
       </label>)}
     <p className="hint">Optional YAMNet files load on first use. If unavailable, Listen still measures the audio.</p>
-    {d.mode==='Guide'?<p>Guide stays silent regardless of these settings.</p>:<button className="dark" onClick={()=>d.open('help')}><Icon name="info"/>How it works</button>}
+    {d.mode==='Guide'?<p>Guide stays silent regardless of these settings.</p>:<button className="dark" onClick={()=>d.open('help')}><Icon name="info"/>How to play</button>}
     <h3>Saved voice cues</h3>
     {d.saved.length?d.saved.map(key=><div className="setting" key={key}>{key}
       <button className="delete" aria-label={'Remove '+key+' cue'} onClick={()=>d.removeCue(key)}><Icon name="trash"/></button>
@@ -65,7 +69,7 @@ function Settings({d}:{d:Controls}){
 }
 
 function Details({d}:{d:Controls}){
-  if(d.mode==='Guide')return <div className="records">{cards.map(([title],i)=><button key={title} onClick={()=>{d.move(i-d.guide);d.close()}}>
+  if(d.mode==='Guide')return <div className="records">{cards.map(([title],i)=><button key={title} onClick={()=>d.topic(i)}>
     <span>{String(i+1).padStart(2,'0')} / {title}</span><Icon name="right"/></button>)}</div>
   if(!d.result)return <><p>Hold the orange button in Listen to measure sound events, loudness and frequency. No audio leaves your device.</p>
     <button className="dark" onClick={d.demonstrate}>Try a simulated sample</button></>
@@ -85,8 +89,20 @@ function Details({d}:{d:Controls}){
     <p>These measurements don’t establish an animal’s intentions.</p>
   </>
 }
+function ShareGuide({d}:{d:Controls}){
+  async function copy(){
+    try{await navigator.clipboard.writeText(guideLink);d.notify('Guide link copied.')}
+    catch{d.notify('Select the link above and copy it.')}
+  }
+  return <>
+    <p>Send the silent guide to a friend. It opens without sound, microphone access or a sign-in.</p>
+    <input type="url" aria-label="Street guide link" readOnly value={guideLink} onFocus={e=>e.target.select()}/>
+    <button className="dark" onClick={copy}><Icon name="copy"/>Copy guide link</button>
+    <a href="/guide/">Open the guide ↗</a>
+  </>
+}
 export function Panels({d}:{d:Controls}){
-  const titles={help:'How Dog Pass works',info:'Field manual',settings:'Settings',history:'Session history',details:d.mode==='Guide'?'Guide topics':'Observations',receipt:'Dog passport'}
+  const titles={share:'Share the street guide',help:'How to play Dog Pass',info:'Field manual',settings:'Settings',history:'Session history',details:d.mode==='Guide'?'Guide topics':'Observations',receipt:'Dog passport'}
   const panel=d.panel
   return <Dialog.Root open={!!panel} onOpenChange={open=>{if(!open)d.close()}}>
     <Dialog.Portal>
@@ -96,7 +112,7 @@ export function Panels({d}:{d:Controls}){
           <button aria-label="Close panel" onClick={d.close}><Icon name="cross"/></button>
         </header>
         <div key={panel} className="panel-body">
-          {panel==='settings'?<Settings d={d}/>:panel==='help'?<Help d={d}/>:panel==='info'?<Info/>:panel==='details'?<Details d={d}/>:
+          {panel==='settings'?<Settings d={d}/>:panel==='share'?<ShareGuide d={d}/>:panel==='help'?<Help d={d}/>:panel==='info'?<Info/>:panel==='details'?<Details d={d}/>:
             panel==='history'?<SessionHistory d={d}/>:panel==='receipt'?<Receipt d={d}/>:null}
         </div>
         {d.notice&&<div className="notice" role="status">{d.notice}</div>}

@@ -51,7 +51,35 @@
 .signal{position:absolute;width:18%;left:3%;stroke:currentColor;stroke-width:2.5;opacity:.74;pointer-events:none}
 .signal:last-child{left:auto;right:3%}
 .ready strong{font-size:min(7cqw,3.6cqh)}
-.ready p{font:600 min(4.05cqw,2.05cqh)/1.2 'Space Grotesk Variable',sans-serif;margin:.38cqh 0 .45cqh}
+.ready p,.example-step p{font:600 min(4.05cqw,2.05cqh)/1.2 'Space Grotesk Variable',sans-serif;margin:.38cqh 0 .45cqh;text-wrap:balance}
+.intro{padding-top:1cqh}
+.street .scope{margin:.5cqh 0}
+.street strong{font-size:min(7.5cqw,3.7cqh);letter-spacing:.002em}
+.street p{font-size:min(4.1cqw,2.06cqh);line-height:1.18;margin-top:.55cqh}
+.street .lcd-actions button{gap:1cqw;font-size:min(5.35cqw,2.7cqh)}
+.street .street-boot{height:100%;min-height:0;gap:.1cqh}
+.street .street-boot b{font-size:2.9cqh}
+.street-boot span{font-size:1.8cqh}
+.street .street-boot .dog{min-height:0}
+.intro .purpose{font-size:min(7.7cqw,3.8cqh)}
+.intro p{font-weight:550;font-size:min(3.92cqw,1.96cqh);margin:.42cqh 0}
+.intro .exchange{display:flex;container-type:size;text-align:left;gap:2.5cqw;border-top:1px dashed #354a28;padding-top:.4cqh}
+.exchange .mascot{width:37%;flex:none}
+.exchange .dog{width:100%;height:100%}
+.dialogue{min-width:0}
+.intro .dialogue small{display:block;text-transform:uppercase;font:500 max(9px,min(3.48cqw,12.2cqh))/1.14 var(--mono);letter-spacing:.035em}
+.dialogue span{display:block;font-size:min(6.75cqw,21cqh);line-height:.97;text-wrap:balance}
+.dialogue span+small{margin-top:3.8cqh}
+.intro .lcd-actions .example-key{flex:1.57}
+.intro .lcd-actions button{gap:1.18cqw;font-size:min(5.2cqw,2.6cqh)}
+.intro .no-mic{font-size:min(2.76cqw,1.39cqh)}
+@container (max-height:740px){
+  .intro{padding-top:.52cqh}
+  .intro .exchange{margin:0;padding-top:.2cqh}
+  .intro .lcd-actions{margin-top:.35cqh}
+}
+.example-step .scope{margin-block:.25cqh}
+.example-step .wave{height:9%;margin-top:0}
 .ready .lcd-actions button{height:clamp(36px,4.95cqh,44px)}
 .no-mic{font:500 min(2.8cqw,1.4cqh)/1 var(--mono);text-transform:uppercase;border:1px solid;padding:.23em .34em;letter-spacing:.01em}
 .mascot{height:100%;min-height:0;aspect-ratio:4/3;max-width:100%;transition:transform .18s var(--ease)}
@@ -74,7 +102,7 @@
 .lcd-actions svg{width:.85em;height:.85em;stroke-width:2.5}
 .lcd-actions .primary,.lcd-actions button:active{background:var(--lcdink);color:var(--lcd);border-color:var(--lcdink)}
 .lcd-actions .primary:focus-visible{outline-color:var(--lcd);outline-offset:-4px}
-.lcd-actions.minor button{border-color:transparent}
+.lcd-actions.minor button:not(.primary){border-color:transparent}
 .preview{padding-top:.5cqh}
 .sample,.observations{display:flex;align-items:center;text-align:left;gap:2.5cqw;width:100%;min-height:0;flex:1}
 .sample>div,.observations>div{min-width:0;flex:1}
@@ -94,7 +122,8 @@
 .pov button{position:absolute;right:-1.4cqw;top:50%;transform:translateY(-50%);width:12cqw;height:12cqw}
 .pov svg{width:60%}
 .pov button[aria-pressed=true] svg{fill:currentColor}
-.guide-card{animation:wipe .2s ease;padding-top:.6cqh;gap:.35cqh}
+.guide-card{animation:guide-in .2s ease;padding-top:.6cqh;gap:.35cqh}
+@keyframes guide-in{from{opacity:.3}}
 .guide-card .gesture{height:30%;max-width:90%;min-height:0;flex:1}
 .guide-card p{font:600 min(4.18cqw,2.13cqh)/1.1 'Space Grotesk Variable',sans-serif;max-width:32ch}
 .g3 .small-dog,.g7 .small-dog{animation:leave 2.3s steps(5) infinite}

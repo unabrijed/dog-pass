@@ -1,4 +1,9 @@
 const icons={
+  distance:<path d="M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3m6-6 3 3-3 3"/>,
+  pause:<><circle cx="12" cy="12" r="9.5"/><path d="M9 8v8m6-8v8"/></>,
+  friend:<><circle cx="8" cy="8" r="3.5"/><path d="M2 20v-2a6 5 0 0 1 12 0v2m1-15a3.5 3.5 0 0 1 0 7m2 1a6 5 0 0 1 5 5v2"/></>,
+  aid:<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>,
+  home:<path d="M3 11l9-8 9 8v10h-6v-7H9v7H3z"/>,
   Talk:<><path d="M21 11a9 8 0 0 1-9 8H9l-5 3 1-6a8 8 0 0 1-2-5 9 8 0 0 1 18 0Z"/><path d="M8 10v2m4-5v8m4-6v4"/></>,
   Listen:<><path d="M4 10a8 8 0 1 1 14 5c-2 2-2 7-7 7a4 4 0 0 1-4-4m1-8a4 4 0 1 1 7 3m-7-3c4 0 5 4 2 5"/></>,
   Guide:<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>,

@@ -3,6 +3,7 @@ import {clock} from '../machine'
 import {speaker} from '../audio/AudioEngine'
 import {observation} from '../audio/AudioAnalyzer'
 import type {Controls} from '../useDevice'
+import {sampleChat,streetTitle,streetIntro} from '../content'
 import {PixelDog} from './PixelDog'
 import type {Pose} from './dogArt'
 import {GestureGuide} from './GestureGuide'
@@ -69,6 +70,7 @@ function dogState(d:Controls):Pose{
   if(d.phase==='playing')return 'speak'
   if(d.reaction)return 'play'
   if(d.waking)return 'wake'
+  if(d.result?.match.status==='demo')return 'play'
   if(d.issue||d.result&&d.result.match.status!=='matched')return 'confused'
   if(d.sleeping)return 'sleep'
   if(d.preset==='Play'&&d.phase==='preview')return 'play'
@@ -89,13 +91,55 @@ function terminalText(d:Controls){
     case 'playing':return d.playingOriginal?'Your recording':d.demoOrigin?'Demo · Simulated woof':'Simulated woof'
     default:
       if(d.reaction)return 'Biscuit requested.'
-      if(d.mode==='Listen')return 'Get a made-up dog reply'
+      if(d.mode==='Listen')return 'Give a bark a funny caption'
+      if(d.practice)return 'Your turn. Say “Want a walk?”'
       if(d.preset==='Custom')return 'Record a familiar phrase.'
-      return 'Turn your voice into woofs'
+      return 'A pretend dog translator'
   }
+}
+function ExampleKey({d}:{d:Controls}){
+  return <button className="primary example-key" onClick={d.startDemo}>
+    <Icon name={d.settings.mute?'mute':'play'}/>{d.settings.mute?'Silent example':'Play example'}
+    <span className="no-mic">No mic</span>
+  </button>
+}
+function StreetHome({d}:{d:Controls}){
+  return <div className="transmission ready street">
+    <div className="scope"><i/><i/><i/><i/>
+      {d.phase==='boot'?<button className="boot street-boot" aria-label="Skip startup" onClick={d.activity}>
+        <PixelDog pose="sit" reduce={d.reduce}/><b>DP-01</b><span>CANINE LINK</span>
+      </button>:<Dog d={d}/>}
+    </div>
+    <strong>{streetTitle}</strong>
+    <p>{streetIntro}</p>
+    <div className="lcd-actions">
+      <button className="primary" onClick={()=>d.topic(0)}>What to do<Icon name="right"/></button>
+      <button onClick={()=>d.selectMode('Talk')}><Icon name="Talk"/>Talk to my dog</button>
+    </div>
+  </div>
+}
+function Introduction({d}:{d:Controls}){
+  return <div className="transmission ready intro">
+    <strong className="purpose">A pretend dog translator</strong>
+    <p>Hold the mic and speak to make a bark.<br/>Use <b>Listen</b> for a made-up reply to a bark.</p>
+    <div className="scope exchange">
+      <Dog d={d}/>
+      <div className="dialogue">
+        <small>You say</small>
+        <span>“{sampleChat.question}”</span>
+        <small>Pretend reply</small>
+        <span>“{sampleChat.reply}”</span>
+      </div>
+    </div>
+    <div className="lcd-actions">
+      <ExampleKey d={d}/>
+      <button onClick={()=>d.open('help')}><Icon name="info"/>How to play</button>
+    </div>
+  </div>
 }
 function Ready({d}:{d:Controls}){
   const listen=d.mode==='Listen'
+  if(!listen&&!d.practice&&d.preset!=='Custom')return <Introduction d={d}/>
   return <div className="transmission ready">
     <div className="scope">
       <i/><i/><i/><i/>
@@ -108,10 +152,11 @@ function Ready({d}:{d:Controls}){
       </svg>
     </div>
     <strong>{terminalText(d)}</strong>
-    <p>{listen?'Hold the orange mic to record a bark.':d.preset==='Custom'?'Hold the orange mic while you speak.':'Hold the orange mic, say hi, then let go.'}</p>
+    <p>{listen?'Hold the orange mic while your dog barks. Release for a made-up reply.':'Hold the orange mic while you speak. Let go, then tap Play woof.'}</p>
     <div className="lcd-actions">
-      <button className="primary" onClick={listen?d.demonstrate:d.startDemo}>Try demo <span className="no-mic">No mic</span></button>
-      <button onClick={()=>d.open('help')}><Icon name="info"/>How it works</button>
+      {listen?<button className="primary" onClick={d.demonstrate}>Try demo <span className="no-mic">No mic</span></button>:
+        <button onClick={()=>d.select('Play')}><Icon name="Play"/>Try a preset</button>}
+      <button onClick={()=>d.open('help')}><Icon name="info"/>How to play</button>
     </div>
   </div>
 }
@@ -125,13 +170,13 @@ function Result({d}:{d:Controls}){
       <strong>{observation(analysis)}</strong>
       <span>{sample?'From a simulated bark':match.label?'Possible '+match.label:analysis.silent?'Below threshold':'Unable to identify sound'}</span>
     </div></div>
-    <div className="pov"><small>DOG POV · FICTION</small>
+    <div className="pov"><small>{sample?'MADE-UP REPLY':'DOG POV · FICTION'}</small>
       <strong>“{quote}”</strong>
       <button onClick={d.star} aria-label="Favourite quote" aria-pressed={d.session.quote===quote}><Icon name="star"/></button>
     </div>
     <div className="lcd-actions">
       {walkthrough?<><button onClick={d.end}><Icon name="receipt"/>Print receipt</button>
-        <button className="primary" autoFocus onClick={()=>d.selectMode('Talk')}>Your turn<Icon name="right"/></button></>:
+        <button className="primary" autoFocus onClick={d.tryVoice}>Try my voice<Icon name="right"/></button></>:
         <><button onClick={()=>d.open('details')}><Icon name="list"/>Details</button>
           <button onClick={d.reset}>Done<Icon name="right"/></button></>}
     </div>
@@ -140,34 +185,47 @@ function Result({d}:{d:Controls}){
 function Preview({d}:{d:Controls}){
   const {original,saved,heard}=d.preview!
   const mem=d.saved.includes(d.preset)
-  const play=<button autoFocus={!!d.demoOrigin&&!heard} className={d.demoOrigin&&heard?'':'primary'} onClick={()=>d.play(false)}><Icon name={heard?'repeat':'play'}/>{heard?'Repeat':'Play'} woof</button>
   if(d.demoOrigin)return <div className="preview">
     <div className="sample"><Dog d={d}/><div>
       <small>DEMO 1/2 · NO MIC</small>
-      <strong>You say “Hello”</strong>
-      <span>{heard?'Now try a sample reply.':'Hear a simulated woof.'}</span>
+      <strong>Example paused</strong>
+      <span>“{sampleChat.question}”</span>
     </div></div>
     <Wave d={d}/>
     <div className="lcd-actions">
-      {play}
-      <button autoFocus={heard} className={heard?'primary':''} onClick={d.demonstrate}>See reply<Icon name="forward"/></button>
+      <button autoFocus className="primary" onClick={d.startDemo}><Icon name="repeat"/>Restart</button>
+      <button onClick={d.demoReply}>See reply<Icon name="forward"/></button>
     </div>
-    <div className="lcd-actions minor"><button onClick={d.reset}><Icon name="cross"/>Exit demo</button></div>
+    <div className="lcd-actions minor"><button onClick={d.reset}><Icon name="cross"/>Exit example</button></div>
   </div>
   return <div className="preview">
     <div className="sample"><Dog d={d}/><div>
-      <small>{original?(saved?'SAVED CUE':'YOUR CUE'):'SIMULATED'}</small>
-      <strong>{d.preset}{original?' · '+d.preview?.analysis?.duration.toFixed(1)+'s':''}</strong>
-      <span>{original?'Hold to record again':d.preset==='Walk'?'Record “Walk time!”':d.preset==='Praise'?'Record “Good dog!”':'Familiar pets only'}</span>
+      <small>{original?(saved?'SAVED CUE':'YOUR RECORDING'):'SIMULATED'}</small>
+      <strong>{heard?'Did your dog bark?':original?'Your woof is ready':d.preset}</strong>
+      <span>{heard?'Tap Listen to record it.':original?d.preview?.analysis?.duration.toFixed(1)+'s · Tap Play woof below.':d.preset==='Walk'?'Record “Walk time!”':d.preset==='Praise'?'Record “Good dog!”':'Familiar pets only'}</span>
     </div></div>
     <Wave d={d}/>
     <div className="lcd-actions">
       {original&&<button onClick={()=>d.play(true)}><Icon name="play"/>Original</button>}
-      {play}
+      <button className={heard?'':'primary'} onClick={()=>d.play(false)}><Icon name={heard?'repeat':'play'}/>{heard?'Repeat':'Play'} woof</button>
     </div>
     <div className="lcd-actions minor">
       {original&&!saved?<button onClick={d.saveCue}><Icon name="save"/>{mem?'Replace':'Save'} cue</button>:<button onClick={d.reset}><Icon name="cross"/>Clear</button>}
-      <button onClick={()=>d.selectMode('Listen')}>Listen<Icon name="forward"/></button>
+      <button className={heard?'primary':''} onClick={()=>d.selectMode('Listen')}>Listen<Icon name="forward"/></button>
+    </div>
+  </div>
+}
+function PlayingExample({d}:{d:Controls}){
+  const bark=d.phase==='playing'
+  return <div className="transmission compact example-step">
+    <div className="scope"><i/><i/><i/><i/><Dog d={d}/></div>
+    <small>{bark?'DEMO 1/2 · YOU SAY':'DEMO 2/2 · SIMULATED BARK'}</small>
+    <strong>{bark?'“'+sampleChat.question+'”':'Imagine a bark back…'}</strong>
+    <p>{bark?'Your words become a playful bark.':'Dog Pass makes up a reply.'}</p>
+    <Wave d={d}/>
+    <div className="lcd-actions">
+      {bark&&<button onClick={d.stop} autoFocus><Icon name="stop"/>Stop playback</button>}
+      <button onClick={d.reset} autoFocus={!bark}><Icon name="cross"/>Exit example</button>
     </div>
   </div>
 }
@@ -175,14 +233,15 @@ function Screen({d}:{d:Controls}){
   if(d.issue)return <div className="error">
     <Dog d={d}/><p role="alert">{d.issue.message}</p>
     <div className="lcd-actions">
-      {d.issue.demo&&<button onClick={d.mode==='Listen'?d.demonstrate:d.startDemo}>Try demo</button>}
+      {d.issue.demo&&<button onClick={d.mode==='Listen'?d.demonstrate:d.startDemo}>{d.mode==='Listen'?'Try demo':d.settings.mute?'Silent example':'Play example'}</button>}
       <button onClick={d.reset}>Dismiss</button>
     </div>
   </div>
-  if(d.mode==='Guide'&&d.phase!=='ending')return <GestureGuide index={d.guide} move={d.move}/>
+  if(d.mode==='Guide'&&d.phase!=='ending')return d.guide===-1?<StreetHome d={d}/>:<GestureGuide index={d.guide} move={d.move}/>
   if(d.phase==='result'&&d.result)return <Result d={d}/>
   if(d.phase==='preview'&&d.preview)return <Preview d={d}/>
   if(d.phase==='ready')return <Ready d={d}/>
+  if(d.demoOrigin==='Talk'&&(d.phase==='playing'||d.phase==='analysing'))return <PlayingExample d={d}/>
   const capture=d.phase==='recording'||d.phase==='listening'
   const playable=d.phase==='playing'
   return <div className={'transmission '+(d.busy||playable||d.mode==='Listen'?'compact':'')}>
@@ -190,7 +249,7 @@ function Screen({d}:{d:Controls}){
     <strong>{terminalText(d)}</strong>
     <Wave d={d}/>
     {capture&&<div className="limit"><span className="timebar"><i style={{transform:'scaleX('+Math.min(1,d.elapsed/d.recordingLimit)+')'}}/></span>{d.elapsed.toFixed(1)} / {d.recordingLimit}s · Release to finish</div>}
-    {playable&&<div className="lcd-actions"><button autoFocus={!!d.demoOrigin} className="primary" onClick={d.stop}><Icon name="stop"/>Stop playback</button></div>}
+    {playable&&<div className="lcd-actions"><button className="primary" onClick={d.stop}><Icon name="stop"/>Stop playback</button></div>}
     {['requesting','analysing'].includes(d.phase)&&<div className="lcd-actions"><button onClick={d.reset}>Cancel</button></div>}
   </div>
 }
@@ -200,15 +259,13 @@ export function LCDDisplay({d}:{d:Controls}){
   const label=mode==='Guide'?'Silent':d.issue?'Notice':phase==='requesting'?'Mic':phase==='analysing'?'Scan':phase==='ending'?'End':phase
   return <section className={'bezel '+(phase==='off'?'asleep':'')} aria-label="LCD display">
     <div className="lcd">
-      {phase==='boot'?<button className="boot" aria-label="Skip startup" onClick={d.activity}>
-        <PixelDog pose="sit" reduce={d.reduce}/><b>DP-01</b><span>CANINE LINK</span>
-      </button>:phase!=='off'&&<>
+      {phase!=='off'&&<>
         <header className="status">
           <b>{mode}</b><span className="state"><i/>{label}</span>
           <span className={'statusmic '+(phase==='recording'||phase==='listening'?'active':'')}><Icon name={mode==='Guide'?'mute':'mic'}/></span>
           <time>{clock(d.seconds)}</time><span className="battery" aria-hidden="true"/>
         </header>
-        <div className="terminal" key={mode+phase+d.preset}><Screen d={d}/></div>
+        <div className="terminal" key={mode+(phase==='boot'?'ready':phase)+d.preset}><Screen d={d}/></div>
       </>}
     </div>
     <span role="status" className="sr">{mode} {label}. {d.demoOrigin?'Demo. No microphone used. ':''}{phase==='result'&&d.result?observation(d.result.analysis)+'. Fictional dog POV. '+d.result.quote:''}</span>
