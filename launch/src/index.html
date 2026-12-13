@@ -3,67 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width={{width}}, height={{height}}">
-  <title>Dog Pass · The doorbell started it</title>
+  <title>Dog Pass · On your street, at home</title>
   <style>{{fonts}}
 {{css}}</style>
   <script src="assets/gsap.min.js"></script>
   <script src="assets/three.min.js"></script>
 </head>
 <body class="{{format}}">
-  <div id="film" data-composition-id="dog-pass" data-width="{{width}}" data-height="{{height}}" data-start="0" data-duration="22" data-fps="60">
+  <div id="film" data-composition-id="dog-pass" data-width="{{width}}" data-height="{{height}}" data-start="0" data-duration="{{duration}}" data-fps="{{rate}}">
     <div id="table">
       <div id="orange"></div><div id="shadow" data-layout-allow-overflow></div>
     </div>
-    <article id="intro" class="clip panel" data-start="0" data-duration="2.12" data-track-index="2">
-      <div class="panelHeader"><b>TALK</b><i></i>READY<span>{{mic}}</span><strong>00:00</strong><div class="battery"></div></div>
-      <div class="pixelTitle"><span>Ever</span> <span>barked</span><br><span>back?</span></div>
-      <div class="pet"><canvas width="64" height="48"></canvas></div>
-      <canvas class="meter" width="1600" height="138"></canvas>
-      <div class="glass"></div>
-    </article>
-    <div id="machine" class="clip" data-start="1.72" data-duration="11.56" data-track-index="1">
+    <div id="machine" class="clip" data-start="2.18" data-duration="23.72" data-track-index="1">
       <canvas id="device" data-layout-allow-overflow width="{{width}}" height="{{height}}"></canvas>
     </div>
-    <article id="introducing" class="clip" data-start="2.17" data-duration="2.93" data-track-index="2">
+    <article id="street" class="clip setting" data-start="0" data-duration="2.51" data-track-index="2">
+      <canvas data-layout-allow-overflow width="{{cellsX}}" height="{{cellsY}}"></canvas>
+      <div class="question">Nervous around<br>street dogs?</div>
+    </article>
+    <article id="introducing" class="clip" data-start="2.90" data-duration="2.91" data-track-index="2">
       <div class="hero">
         <div class="brand">{{emblem}}<span>Dog Pass</span></div>
-        <div class="tagline"><div>Turn your voice</div><div>into woofs.</div></div>
+        <div class="tagline">A silent guide.<br>No mic needed.</div>
       </div>
     </article>
-    <article id="say" class="clip" data-start="5.48" data-duration="1.41" data-track-index="2">
-      <div class="bubble"><canvas width="132" height="118"></canvas>Hello!</div>
-    </article>
-    <article id="listen" class="clip" data-start="10.12" data-duration="2.39" data-track-index="2">
-      <div class="listening">
-        <canvas class="meter" width="780" height="145"></canvas>
-        <div>Give barks a</div>
-        <div>made-up reply.</div>
+    <article id="send" class="clip" data-start="12.10" data-duration="3.90" data-track-index="3">
+      <div class="shareTitle">{{share}}<span>Share the guide<br>with a friend.</span></div>
+      <div class="thread">
+        <div class="preview">
+          <img src="assets/guide.jpg" alt="Dog Pass street guide preview">
+          <div class="source">{{guide}}<span>{{sharedUrl}}</span></div>
+        </div>
+        <div class="message">We can take<br>another route.</div>
       </div>
     </article>
-    <article id="reply" class="clip panel" data-start="12.75" data-duration="2.98" data-track-index="3">
-      <div class="panelHeader"><b>LISTEN</b><i></i>RESULT<span>{{mic}}</span><strong>00:11</strong><div class="battery"></div></div>
-      <div class="pet"><canvas width="64" height="48"></canvas></div>
+    <article id="room" class="clip setting" data-start="16" data-duration="2.41" data-track-index="3">
+      <canvas data-layout-allow-overflow width="{{cellsX}}" height="{{cellsY}}"></canvas>
+      <div class="question">Back home<br>with your dog?</div>
+    </article>
+    <article id="play" class="clip" data-start="19.19" data-duration="2.20" data-track-index="2">
+      <div class="demoTitle">
+        <div>Turn your words<br>into woofs.</div>
+      </div>
+    </article>
+    <article id="reply" class="clip panel" data-start="25.43" data-duration="2.57" data-track-index="4">
+      <div class="panelHeader"><b>LISTEN</b><i></i>DEMO<span>{{mic}}</span><strong>00:04</strong><div class="battery"></div></div>
+      <div class="observation">
+        <div class="pet"><canvas width="64" height="48"></canvas></div>
+        <div class="count">{{observation}}</div>
+        <small>SIMULATED BARK</small>
+      </div>
       <div class="quote">
-        <small>DOG POV · FICTION</small>
-        <div class="line"><span>“The doorbell</span></div>
-        <div class="line"><span>started it.”</span></div>
+        <small>MADE-UP REPLY</small>
+        <div class="line"><span>“I was ready</span></div>
+        <div class="line"><span>three naps ago.”</span></div>
       </div>
-      <canvas class="meter" width="1600" height="138"></canvas>
       <div class="glass"></div>
     </article>
-    <article id="report" class="clip" data-start="15.25" data-duration="3.48" data-track-index="4">
-      <div class="reportText">
-        <div>Share the</div><div>receipt<span>.</span></div>
-      </div>
-      <div class="paper">
-        <div class="slip"></div>
-        <div class="stamp"></div>
-      </div>
-    </article>
-    <article id="end" class="clip" data-start="18.25" data-duration="3.75" data-track-index="5">
+    <article id="end" class="clip" data-start="28.00" data-duration="4.00" data-track-index="5">
       <div class="endCopy">
         <div class="brand">{{emblem}}<span>Dog Pass</span></div>
-        <div class="action">Try the demo without a mic.</div>
+        <div class="action">Share the free guide.</div>
         <div class="destination">
           <div class="qr">{{code}}</div>
           <div class="site">{{url}}<svg viewBox="0 0 60 60"><path fill="none" stroke="currentColor" stroke-width="6" d="M7 53 51 9M12 9h39v39"/></svg></div>
@@ -72,7 +72,7 @@
       <div class="endPet"><canvas width="64" height="48"></canvas></div>
     </article>
     <div class="grain" aria-hidden="true"></div>
-    <audio id="mix" src="assets/score.wav" data-start="0" data-duration="22" data-track-index="6" data-volume="1" preload="auto"></audio>
+    <audio id="mix" src="assets/score.wav" data-start="0" data-duration="{{duration}}" data-track-index="6" data-volume="1" preload="auto"></audio>
   </div>
   <div id="resources" hidden>{{resources}}</div>
   <script src="assets/film.js"></script>
